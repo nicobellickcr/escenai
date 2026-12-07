@@ -1,0 +1,23 @@
+# Roadmap
+
+Short and honest. Dates are not promises.
+
+## v0 — today: script mode in Claude Code
+- `/make-video scripts/NNN-slug.md` → 9:16 animated explainer in your cloned voice.
+- Typed tools: script check, ElevenLabs TTS (cache, char log, spend cap), captions, SFX bed, finalize (two-pass loudness), QA gate.
+- Independent critic subagent; two human approvals (voice, final).
+
+## v0.x — talking-head mode
+Bring your own recorded talking-head video; the transcript becomes the script and animated B-roll is inserted.
+- Transcript → **paper edit**: the model picks sentence ranges, code resolves exact word-level cuts (`longform/edit.py`).
+- A-roll assembly with pause tightening and jump-cut framing (`longform/assemble.py`, `build_aroll.py`).
+- **B-roll slots** on the final timeline, sized to the spoken idea (`longform/broll.py`), then composed over the A-roll (`compose.py`).
+- Forced alignment for captions (word timings from the real audio, not estimates).
+- Status: modules and tests exist; no `/make-video`-style skill yet. Help wanted.
+
+## v1 — app
+- Phone and desktop app with both modes (script → video, talking-head → video with B-roll).
+- Cloud render, so no local Chrome/ffmpeg setup.
+- Same contracts as v0: the model decides, typed code executes, you approve before anything is published.
+
+Ideas and votes: Discord (DISCORD_INVITE_URL) or a feature-request issue.

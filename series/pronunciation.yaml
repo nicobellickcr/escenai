@@ -1,0 +1,11 @@
+# Applied ONLY to the text sent to TTS. Captions/on-screen keep the left-hand spelling.
+#
+# RULE: English terms are spoken in natural English inside Spanish sentences.
+# Multilingual ElevenLabs models switch language per word on their own.
+# Never respell English with Spanish phonetics ("chat yi pi ti" made GPT sound wrong). Default = no entry.
+# Add an entry only when a term fails by ear in a voice preview, and only after an A/B (tools/bilingual_test.py).
+# Case-sensitive whole-word replacements.
+replacements: {}
+# Example (only if your voice mispronounces it in a preview):
+#   Claude: "Clod"
+#   Claude Code: "Clod Code"

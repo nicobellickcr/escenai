@@ -1,0 +1,12 @@
+elevenlabs==2.80.0
+httpx==0.29.0
+pydantic==2.14.4
+PyYAML==6.0.4
+python-dotenv==1.2.4
+pytest==9.2.0
+mypy==2.4.1
+ruff==0.17.6
+types-PyYAML==6.0.12.20261122
+numpy==2.3.5
+pillow==12.0.0
+tiktoken==0.12.0

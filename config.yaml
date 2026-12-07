@@ -1,0 +1,42 @@
+# MACHINERY. Taste lives in series/.
+
+video:
+  aspect: "9:16"          # vertical, full episode for Reels / Shorts / TikTok
+  resolution: [1080, 1920]
+  safe_zone: reels        # hyperframes check --safe-zone reels (text inside y 288–1248)
+  fps: 30                 # drop to 24 if renders are too slow on your machine
+  target_duration_s: [120, 150]
+
+tts:
+  provider: elevenlabs    # never another provider without your explicit yes
+  voice_id_env: ELEVENLABS_VOICE_ID
+  model_id: eleven_v4     # default; run `python -m tools.voice_test` and write your pick here
+  voice_settings:         # "expresivo" preset (tools/voice_test.py); refine after a few episodes
+    stability: 0.35
+    similarity_boost: 0.85
+    style: 0.35
+    use_speaker_boost: true
+    speed: 1.05
+  output_format: mp3_44100_128
+  language: es
+  max_chars_per_episode: 7500            # ≈ 3 full narrations incl. fixes; above → Claude asks you first
+  cache: true                            # unchanged scenes are never re-billed
+
+voice_test:
+  - "Esto es lo que casi nadie te explica de la inteligencia artificial."
+  - "Un LLM no piensa como tú: predice la siguiente palabra, una y otra vez, a una velocidad absurda."
+
+music:
+  enabled: true
+  provider: auto          # whatever HyperFrames finds (Lyria with a Gemini key, else local MusicGen); skip if it sounds cheap
+  level_db_below_voice: 20
+
+audio:
+  loudness_lufs: -14
+  true_peak_db: -1.5
+
+sfx:                      # sound effects: earshot bank (MIT, synthesized in code), see tools/sfx.py
+  enabled: true
+  earshot_bin: .venv-earshot/bin/earshot   # isolated venv: `make sfx-env` (SFX-only, no torch/models)
+  cache_dir: .cache/sfx
+  # levels are per cue in videos/EP/sfx_cues.json: hero 0.25–0.35, support 0.08–0.2 (tools/sfx.py lints them)

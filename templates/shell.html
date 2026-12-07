@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es" data-theme="oro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Series design system: series/design.md. 9:16 vertical.
+         Theme switch: data-theme="oro" (default) | "cyan" on <html>. */
+      @font-face {
+        font-family: "Space Grotesk";
+        src: url("assets/fonts/SpaceGrotesk-Variable.ttf") format("truetype");
+        font-weight: 300 700;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: url("assets/fonts/Inter-Variable.ttf") format("truetype");
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "JetBrains Mono";
+        src: url("assets/fonts/JetBrainsMono-Variable.ttf") format("truetype");
+        font-weight: 100 800;
+      }
+      :root {
+        --bg: #070b14;
+        --surface: #111827;
+        --grid: #1f2a3d;
+        --ink: #f5f7fa;
+        --ink-2: #9aa4b2;
+        --violet: #8b7cff;
+        --error: #ff5c7a;
+        /* accent = main highlight; accent-2 = emphasis / data ("aha") */
+        --accent: #3be8ff;
+        --accent-rgb: 59, 232, 255;
+        --accent-2: #ffb547;
+        --font-display: "Space Grotesk", sans-serif;
+        --font-body: "Inter", sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+      html[data-theme="oro"] {
+        --accent: #f2c14e;
+        --accent-rgb: 242, 193, 78;
+        --accent-2: #3be8ff;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      #root {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        font-family: var(--font-body);
+        color: var(--ink);
+      }
+      #bg {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Episode shell: /make-video copies this into videos/EP/index.html, sets data-duration to the
+         episode total and mounts one host per scene (compositions/sNN.html) at the schedule offsets. -->
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="15"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div id="bg" data-layout-ignore></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>
