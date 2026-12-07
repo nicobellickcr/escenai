@@ -26,4 +26,4 @@
 **Unbounded** (SIL OFL 1.1, `fonts/`), weight 700 for the name, 400 for taglines. Name is always lowercase `escenai`, with `ai` in the gradient.
 
 ## Rules
-Don't recolour the mark, don't add effects, keep clear space ≥ the spark's width around it. Escenai is its own brand: never mix with The Base or the IA explicada series look.
+Don't recolour the mark, don't add effects, keep clear space ≥ the spark's width around it. Escenai is its own brand: keep it separate from any other brand or series look.
