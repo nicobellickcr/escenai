@@ -4,7 +4,7 @@ about: Suggest an improvement or a new capability
 labels: enhancement
 ---
 
-> Discussions and quick ideas: Discord DISCORD_INVITE_URL · Check docs/ROADMAP.md first.
+> Discussions and quick ideas: Discord https://discord.gg/MaEqa3ztGM · Check docs/ROADMAP.md first.
 
 **Problem / Problema** (what can't you do today?)
 

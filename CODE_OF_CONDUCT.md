@@ -6,4 +6,4 @@ Este proyecto sigue el [Contributor Covenant, versión 2.1](https://www.contribu
 In short: be respectful, assume good faith, no harassment, no discrimination. This applies on GitHub and on Discord.
 En resumen: respeto, buena fe, nada de acoso ni discriminación. Aplica en GitHub y en Discord.
 
-Report problems privately to the maintainer via a Discord direct message (DISCORD_INVITE_URL). Reports are handled confidentially.
+Report problems privately to the maintainer via a Discord direct message (https://discord.gg/MaEqa3ztGM). Reports are handled confidentially.

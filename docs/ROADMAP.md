@@ -20,4 +20,4 @@ Bring your own recorded talking-head video; the transcript becomes the script an
 - Cloud render, so no local Chrome/ffmpeg setup.
 - Same contracts as v0: the model decides, typed code executes, you approve before anything is published.
 
-Ideas and votes: Discord (DISCORD_INVITE_URL) or a feature-request issue.
+Ideas and votes: Discord (https://discord.gg/MaEqa3ztGM) or a feature-request issue.

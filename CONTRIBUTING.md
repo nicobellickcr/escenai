@@ -2,7 +2,7 @@
 
 ## Español
 ¡Gracias por ayudar! Antes de abrir un PR:
-1. Para dudas o ayuda, usa el Discord (DISCORD_INVITE_URL), no los issues.
+1. Para dudas o ayuda, usa el Discord (https://discord.gg/MaEqa3ztGM), no los issues.
 2. Abre un issue (bug o idea) para cambios grandes y acordamos el enfoque.
 3. Rama desde `master`, commits pequeños con mensajes convencionales (`feat:`, `fix:`, `docs:`).
 4. `make check` debe pasar (ruff, mypy strict, pytest). Cada bug corregido lleva su test.
@@ -11,7 +11,7 @@
 
 ## English
 Thanks for helping! Before opening a PR:
-1. For questions or help, use Discord (DISCORD_INVITE_URL), not issues.
+1. For questions or help, use Discord (https://discord.gg/MaEqa3ztGM), not issues.
 2. Open an issue (bug or idea) for larger changes so we agree on the approach first.
 3. Branch from `master`, small commits with conventional messages (`feat:`, `fix:`, `docs:`).
 4. `make check` must pass (ruff, mypy strict, pytest). Every bug fix gets a regression test.

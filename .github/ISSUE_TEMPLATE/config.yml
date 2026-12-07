@@ -1,6 +1,5 @@
 blank_issues_enabled: false
-# Uncomment once the Discord invite exists (GitHub rejects a non-URL here):
-# contact_links:
-#   - name: Help and questions (Discord)
-#     url: DISCORD_INVITE_URL
-#     about: Setup help, questions and show-and-tell live on Discord.
+contact_links:
+  - name: Ayuda y preguntas (Discord)
+    url: https://discord.gg/MaEqa3ztGM
+    about: Instalación, dudas y comparte tus videos en el Discord de Escenai.

@@ -4,7 +4,7 @@ about: Something in the pipeline breaks or produces a wrong result
 labels: bug
 ---
 
-> Need help setting up or using Escenai? Ask on Discord first: DISCORD_INVITE_URL
+> Need help setting up or using Escenai? Ask on Discord first: https://discord.gg/MaEqa3ztGM
 > ¿Necesitas ayuda con la instalación o el uso? Pregunta primero en Discord.
 
 **What happened / Qué pasó**

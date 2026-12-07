@@ -139,11 +139,14 @@ def channels(d: Discord, g: str, rid: dict[str, str], community: bool) -> dict[s
                 body["default_reaction_emoji"] = {"emoji_name": "🔥"}
             found = (by_name.get((ch["name"], TYPES[ctype]))
                      or by_name.get((ch["name"], TYPES["text"]))
+                     or by_name.get((ch["name"], TYPES["announce"]))
                      or (plain.get("general") if ch["key"] == "general" else None)
                      or (plain.get("General") if ch["key"] == "sala" else None))
             if found:
                 if found["type"] != TYPES[ctype] and ctype in ("announce",) and found["type"] == 0:
                     body["type"] = TYPES["announce"]  # text → announcement can be converted in place
+                elif found["type"] == TYPES["announce"] and ctype == "text":
+                    body.pop("type", None)  # already upgraded on an earlier run
                 elif found["type"] != TYPES[ctype]:
                     body.pop("type", None)
                     if ctype == "forum" or ctype == "stage":  # can't convert: create the real one
@@ -166,6 +169,8 @@ def channels(d: Discord, g: str, rid: dict[str, str], community: bool) -> dict[s
 def enable_community(d: Discord, g: str, ids: dict[str, str]) -> bool:
     guild = d.call("GET", f"/guilds/{g}")
     if "COMMUNITY" in guild.get("features", []):
+        d.call("PATCH", f"/guilds/{g}", {"rules_channel_id": ids["reglas"], "public_updates_channel_id": ids["modlog"],
+                                         "preferred_locale": "es-ES"})
         return True
     feats = sorted(set(guild.get("features", [])) | {"COMMUNITY"})
     d.call("PATCH", f"/guilds/{g}", {
@@ -195,7 +200,7 @@ def welcome_and_onboarding(d: Discord, g: str, ids: dict[str, str], rid: dict[st
     prompts = []
     for i, p in enumerate(C.ONBOARDING_PROMPTS):
         opts = [{"id": str(base + i * 10 + j + 1), "title": t, "description": desc, "emoji": {"name": e},
-                 "role_ids": [rid[r]] if r else [], "channel_ids": []} for j, (t, desc, e, r) in enumerate(p["options"])]
+                 "role_ids": [rid[r]] if r else [], "channel_ids": [] if r else [ids["anuncios"]]} for j, (t, desc, e, r) in enumerate(p["options"])]
         prompts.append({"id": str(base + i * 10), "type": 0, "title": p["title"], "single_select": p["single"],
                         "required": False, "in_onboarding": True, "options": opts})
     d.call("PUT", f"/guilds/{g}/onboarding", {

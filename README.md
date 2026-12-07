@@ -71,7 +71,7 @@ The only paid service is ElevenLabs, billed per character of narration. A 2–2.
 
 ## Community
 
-Questions, show-and-tell, help: **Discord → DISCORD_INVITE_URL**. Bugs and feature ideas: GitHub issues. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](docs/ROADMAP.md).
+Questions, show-and-tell, help: **Discord → https://discord.gg/MaEqa3ztGM**. Bugs and feature ideas: GitHub issues. See [CONTRIBUTING.md](CONTRIBUTING.md) and the [roadmap](docs/ROADMAP.md).
 
 ## License
 

@@ -71,7 +71,7 @@ El único servicio pago es ElevenLabs, que cobra por carácter narrado. Un episo
 
 ## Comunidad
 
-Preguntas, mostrar lo que hiciste, ayuda: **Discord → DISCORD_INVITE_URL**. Errores e ideas: issues de GitHub. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [roadmap](docs/ROADMAP.md).
+Preguntas, mostrar lo que hiciste, ayuda: **Discord → https://discord.gg/MaEqa3ztGM**. Errores e ideas: issues de GitHub. Lee [CONTRIBUTING.md](CONTRIBUTING.md) y el [roadmap](docs/ROADMAP.md).
 
 ## Licencia
 
