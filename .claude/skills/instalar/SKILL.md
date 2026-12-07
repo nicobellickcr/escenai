@@ -1,0 +1,39 @@
+---
+name: instalar
+description: Install and set up Escenai on this computer for a beginner, step by step, in Spanish. Use when the person types /instalar, says "instálalo", "configúralo", "no me funciona la instalación", or opens Escenai for the first time.
+---
+
+# /instalar — guided setup for beginners
+
+The person is probably not technical and is using Claude Code in the Claude desktop app. Speak Spanish (neutral LATAM, tú), short sentences, one step at a time. Never assume they know what a terminal, Python or git is: explain each thing in one line when it first appears ("ffmpeg es el programa que une el audio y el video").
+
+`tools/doctor.py` decides what is missing (deterministic, stdlib only). You follow its report. Never improvise a different install method.
+
+## Loop
+1. Run `python3 tools/doctor.py` (if `python3` is missing on a Mac, macOS will offer to install the "command line developer tools": tell them to click **Instalar**, wait, then run it again).
+2. Read the JSON. Say in one line what's ready ✅ and what's missing ⬜, as a short checklist.
+3. Fix the FIRST missing item in this order, then go back to step 1:
+   `homebrew → git → python → node → ffmpeg → updates → python_env → sfx_bank → hyperframes_skills → elevenlabs_keys`
+4. When `"ok": true`, do the smoke test (below).
+
+## How to fix each item
+- **`manual: true` items: you do NOT run them.**
+  - `homebrew`: it asks for the Mac password, which you can't type. Tell them: "Abre la terminal de la app (menú **View → Terminal**, o `Ctrl + ``), pega este comando, presiona Enter y escribe la contraseña de tu Mac (no se ve mientras escribes, es normal)." Give the `fix` command in a code block. When it ends, Homebrew prints 2–3 "Next steps" lines (`echo … >> ~/.zprofile` and `eval …`): they must paste those too. Then you continue.
+  - `elevenlabs_keys`: run `cp -n .env.example .env`, then `open -e .env` (opens TextEdit). Tell them where to find each value: ElevenLabs → **Developers → API Keys** → crear key con permiso de Text to Speech; ElevenLabs → **Voices** → tu voz clonada → menú ⋯ → **Copy voice ID**. They paste both after the `=`, save (Cmd+S), close. **Never ask them to paste keys in the chat. If they do, tell them to rotate that key in ElevenLabs.** Re-run doctor to confirm (it never prints the values).
+  - If they have no cloned voice yet: point them to ElevenLabs → Voices → **Create Voice → Instant Voice Clone** with ~2 min of clean audio (quiet room, natural reading, the energy they want in their videos). Don't continue until they have a Voice ID.
+- **Other items:** run the `fix` command yourself (the app asks them to approve: tell them it's safe and what it does in one line). Long ones (`make setup`, `make sfx-env`) take 1–3 min: say so before starting.
+- `updates`: means the folder came from a ZIP. Run `python3 tools/actualizar.py --connect` so `/actualizar` works later.
+- `hyperframes_skills`: after `npx -y hyperframes skills update`, tell them to **start a new Claude Code session** (new chat in the Code tab, same folder) and type `/instalar` again: skills only load in a new session.
+- Windows: Escenai is tested on Mac. On Windows, stop and tell them to use WSL (Claude desktop → environment selector → WSL) and ask in the Discord #ayuda-errores.
+
+## Smoke test (≈ 3 min, ≈ 300 ElevenLabs characters)
+Tell them what it costs, then run `/make-video scripts/000-plantilla.md` with no stops except the voice check. Success = `output/000-plantilla/final_v1.mp4` exists: run `open output/000-plantilla/final_v1.mp4`.
+
+## Finish
+Short message:
+- "¡Listo! Escenai está instalado." + what they just made.
+- Next 3 steps: 1) editar `series/BIBLE.md` con su tema y tono (o pedirte "ayúdame a llenar mi biblia de serie"), 2) escribir su primer guion en `scripts/001-...md` (`scripts/_TEMPLATE.md` es el formato), 3) `/make-video scripts/001-....md`.
+- "Para recibir mejoras: `/actualizar`. ¿Dudas? Discord #ayuda-errores."
+
+## If something fails
+Show the last error lines, explain in plain words, try the documented fix once. If it fails again: tell them to post in Discord **#ayuda-errores** the output of `python3 tools/doctor.py` and the error (it contains no secrets). Never run `sudo`, never edit system files, never disable security settings.

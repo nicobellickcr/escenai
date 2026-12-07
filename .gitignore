@@ -18,3 +18,8 @@ videos/*/qa/
 .pytest_cache/
 .ruff_cache/
 videos/*/assets/voice/
+# HyperFrames skills are installed per machine (npx hyperframes skills update), not shipped
+.claude/skills/*
+!.claude/skills/make-video/
+!.claude/skills/instalar/
+!.claude/skills/actualizar/

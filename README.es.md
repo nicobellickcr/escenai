@@ -15,31 +15,23 @@ scripts/NNN-slug.md → /make-video → apruebas la voz → escenas + subtítulo
 
 ## Requisitos
 
-- macOS o Linux
-- Python 3.12+ (`python3`), Node.js LTS, `ffmpeg`, `git`, `git-lfs`
-- [Claude Code](https://claude.com/claude-code)
-- Una cuenta de [ElevenLabs](https://elevenlabs.io) con **un clon de tu voz** (sirve Instant Voice Clone; unos 2 min de audio limpio) y una API key con acceso a text-to-speech
+- Un Mac (Windows: con WSL, en pruebas)
+- La **app de escritorio de Claude** con un plan de pago (Pro o superior): Escenai corre en la pestaña **Code**
+- Una cuenta de [ElevenLabs](https://elevenlabs.io) con **tu voz clonada** (Instant Voice Clone, ~2 min de audio limpio) y una API key con permiso de Text to Speech
 
-## Instalación (< 5 minutos)
+No necesitas saber programar ni abrir VS Code. Claude instala todo lo demás contigo.
 
-```bash
-git clone https://github.com/nicobellickcr/escenai.git && cd escenai
-make setup                                   # .venv + dependencias de Python fijadas
-make sfx-env                                 # banco de efectos aislado (earshot, fijado, sin modelos de ML)
-npx skills add heygen-com/hyperframes        # skills de HyperFrames en .claude/skills (versión: skills-lock.json)
-cp .env.example .env                         # pega tu ELEVENLABS_API_KEY y tu ELEVENLABS_VOICE_ID
-make check                                   # opcional: formato + lint + tipos + tests
-```
+## Instalación (≈ 15 minutos)
 
-Abre la carpeta en Claude Code y ejecuta:
+1. **Descarga Escenai:** en esta página, botón verde **Code → Download ZIP**. Descomprime el ZIP y mueve la carpeta a **Documentos**.
+2. **Ábrela en Claude:** app de escritorio de Claude → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → la carpeta de Escenai.
+3. **Escribe `/instalar`** y sigue a Claude. Revisa qué te falta (Homebrew, Python, Node, ffmpeg…) y lo instala contigo, paso por paso. Solo un paso lo haces tú: Homebrew pide la contraseña de tu Mac.
+4. **Tus claves de ElevenLabs** van en el archivo `.env` que Claude te abre. **Nunca las pegues en el chat ni en el Discord.**
+5. Al final Claude hace un **video de prueba** de 30 segundos con tu voz.
 
-```
-/make-video scripts/000-plantilla.md
-```
+¿Sabes usar git? También puedes `git clone https://github.com/nicobellickcr/escenai.git` y abrir esa carpeta.
 
-Es una prueba de 4 escenas (~30 s). Debe terminar en `output/000-plantilla/final_v1.mp4` con tu voz.
-
-Solo la primera vez (recomendado): `.venv/bin/python -m tools.voice_test` genera muestras cortas con varios modelos y ajustes de ElevenLabs en `output/_voice_test/`; escúchalas y escribe tu elección en `config.yaml → tts`.
+**Mantente al día:** escribe `/actualizar`. Trae las mejoras nuevas sin tocar tu serie, tus guiones ni tus videos.
 
 ## Cómo sale un episodio
 

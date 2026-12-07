@@ -15,31 +15,23 @@ scripts/NNN-slug.md → /make-video → you approve the voice → scenes + capti
 
 ## Requirements
 
-- macOS or Linux
-- Python 3.12+ (`python3`), Node.js LTS, `ffmpeg`, `git`, `git-lfs`
-- [Claude Code](https://claude.com/claude-code)
-- An [ElevenLabs](https://elevenlabs.io) account with **a cloned voice of yourself** (Instant Voice Clone works; ~2 min of clean audio) and an API key with text-to-speech access
+- A Mac (Windows via WSL is experimental)
+- The **Claude desktop app** on a paid plan (Pro or above): Escenai runs in its **Code** tab
+- An [ElevenLabs](https://elevenlabs.io) account with **your cloned voice** (Instant Voice Clone, ~2 min of clean audio) and an API key with Text to Speech access
 
-## Setup (< 5 minutes)
+No coding or terminal needed: Claude installs the rest with you.
 
-```bash
-git clone https://github.com/nicobellickcr/escenai.git && cd escenai
-make setup                                   # .venv + pinned Python deps
-make sfx-env                                 # isolated SFX bank (earshot, pinned, no ML models)
-npx skills add heygen-com/hyperframes        # HyperFrames skills into .claude/skills (pins: skills-lock.json)
-cp .env.example .env                         # paste your ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID
-make check                                   # optional: format + lint + types + tests
-```
+## Install (≈ 15 minutes)
 
-Then open the folder in Claude Code and run:
+1. **Download:** green **Code → Download ZIP** on this page; unzip and move the folder to **Documents**.
+2. **Open it in Claude:** Claude desktop app → **Code** tab → under the prompt box pick **Local** → **Open folder…** → the Escenai folder.
+3. **Type `/instalar`** and follow along. Claude checks what's missing (Homebrew, Python, Node, ffmpeg…) and installs it with you. Only Homebrew needs your Mac password, typed by you.
+4. **Your ElevenLabs keys** go in the `.env` file Claude opens for you. **Never paste them in a chat or in Discord.**
+5. Claude finishes with a 30-second **test video** in your voice.
 
-```
-/make-video scripts/000-plantilla.md
-```
+Comfortable with git? `git clone https://github.com/nicobellickcr/escenai.git` and open that folder instead.
 
-That is a 4-scene, ~30 s smoke test. It should end with `output/000-plantilla/final_v1.mp4` in your voice.
-
-First time only (recommended): `.venv/bin/python -m tools.voice_test` renders a few short samples across ElevenLabs models and presets into `output/_voice_test/`; listen and write your pick into `config.yaml → tts`.
+**Stay up to date:** type `/actualizar`. It brings in engine improvements without touching your series, scripts or videos.
 
 ## How an episode works
 
