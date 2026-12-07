@@ -107,6 +107,7 @@ class Estilo(BaseModel):
     fuentes: Fuentes | None = None
     subtitulos: Subtitulos = Subtitulos()
     energia: Literal["calmada", "media", "alta"] = "media"
+    confirmado: bool = False  # /mi-estilo sets it after the creator approves the preview
     vibra: str = ""  # free text for the builders: "pizarra de profe paciente", "noticiero rápido"…
 
 

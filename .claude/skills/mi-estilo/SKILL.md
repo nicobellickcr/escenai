@@ -28,7 +28,8 @@ For each: fondo + paleta (6 hex) + fuentes (titulos/cuerpo from the catalog) + s
 - Iterate until they say yes. Each change = edit yaml → check → muestra.
 
 ## 4. Done
-"Listo: todos tus videos nuevos salen con este estilo." It applies automatically in `/make-video` (step 0). An episode already built keeps its look unless they ask: then run `<py> -m tools.estilo apply --project videos/EP` and re-render.
+Set `confirmado: true` in `series/estilo.yaml`. "Listo: todos tus videos nuevos salen con este estilo." It applies automatically in `/make-video` (step 0). An episode already built keeps its look unless they ask: then run `<py> -m tools.estilo apply --project videos/EP` and re-render.
+Then: "¿Seguimos con tu primer guion (paso 4)?" → on yes, follow `.claude/skills/guion/SKILL.md` inline.
 
 ## Rules
 - Readability first: the check's contrast warnings are not optional.

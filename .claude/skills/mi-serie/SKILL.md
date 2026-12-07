@@ -26,4 +26,4 @@ In one message: the series name (2–3 options), a one-line promise, the content
 - No income promises, ever: if their CTA or topics promise money, rewrite toward skills/results-without-numbers and tell them why in one line (platforms demote it, and it erodes trust).
 
 ## 4. Next
-"Tu serie está lista. Siguiente: `/mi-estilo` (cómo se ve) y luego `/guion` para tu primer episodio."
+"¡Tu serie está lista! 🎉 ¿Seguimos con tu estilo (paso 3: fondo, colores, fuentes)?" → on yes, follow `.claude/skills/mi-estilo/SKILL.md` inline.

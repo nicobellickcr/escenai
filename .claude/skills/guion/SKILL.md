@@ -23,7 +23,7 @@ One line per block of the bible's structure (short format: gancho → idea → e
 - Run `.venv/bin/python -m tools.script_parse scripts/NNN-slug.md --out videos/NNN-slug` → fix every blocking item; fix word-count warnings by trimming, not by padding.
 
 ## 5. Show and approve
-Show a table: scene | VOZ (so they can read it aloud in 1 minute), plus totals (words, scenes, estimated seconds) and anything to [VERIFICAR]. Ask: "¿Aprobado o qué escena cambio?" On "aprobado": "Listo. Escribe `/make-video scripts/NNN-slug.md`."
+Show a table: scene | VOZ (so they can read it aloud in 1 minute), plus totals (words, scenes, estimated seconds) and anything to [VERIFICAR]. Ask: "¿Aprobado o qué escena cambio?" On "aprobado": "¿Hacemos el video ahora (paso 5, ≈ 20–40 min, casi todo es esperar)?" → on yes, follow `.claude/skills/make-video/SKILL.md` inline with this script.
 
 ## Rules
 - No income promises, no fake testimonials, no real client data. If their topic needs a claim, phrase it as a skill or a process.

@@ -36,10 +36,10 @@ The person is probably not technical and is using Claude Code in the Claude desk
 Tell them what it costs, then run `/make-video scripts/000-plantilla.md` with no stops except the voice check. Success = `output/000-plantilla/final_v1.mp4` exists: run `open output/000-plantilla/final_v1.mp4` (Windows: `start output/000-plantilla/final_v1.mp4`).
 
 ## Finish
-Short message:
-- "¡Listo! Escenai está instalado." + what they just made.
-- Next 4 steps, in order: 1) **`/mi-serie`**: su tema, audiencia, lo que vende y su CTA (sirve para cualquier negocio o tema), 2) **`/mi-estilo`**: su look (fondo, colores, fuentes, subtítulos), 3) **`/guion`**: su primer episodio, 4) **`/make-video scripts/001-….md`**.
-- "Para recibir mejoras: `/actualizar`. ¿Dudas? Discord #ayuda-errores."
+- "¡Listo! Escenai está instalado. 🎉" + what they just made (the test video).
+- "Ahora lo hacemos tuyo: tu tema, tu estilo y tu primer video." Show the `/empezar` map (`python3 tools/progreso.py`).
+- Ask "¿Seguimos con tu serie (paso 2, ≈ 5 min)?" → on yes, follow `.claude/skills/mi-serie/SKILL.md` inline. If the skills step just ran, they must open a new session first: tell them to type `/empezar` there.
+- "Para recibir mejoras: `/actualizar`. ¿Dudas? Discord, canal de ayuda."
 
 ## If something fails
 Show the last error lines, explain in plain words, try the documented fix once. If it fails again: tell them to post in Discord **#ayuda-errores** the output of `python3 tools/doctor.py` and the error (it contains no secrets). Never run `sudo`, never edit system files, never disable security settings.

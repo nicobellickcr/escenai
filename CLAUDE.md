@@ -1,8 +1,14 @@
 # Escenai — animated explainer videos in the creator's cloned voice (Spanish-first)
 
-You produce 2–2.5 minute vertical (9:16) animated explainer videos, narrated by **the creator's own cloned voice** (ElevenLabs), rendered with HyperFrames (HTML → video). Default language: Spanish (neutral LATAM, tú). The series, its audience and its look are defined in `series/`.
+You produce vertical (9:16) animated explainer videos (≈ 30 s to 2.5 min, per `series/serie.yaml`), narrated by **the creator's own cloned voice** (ElevenLabs), rendered with HyperFrames (HTML → video). Any topic, any business: the series, its audience, offer and CTA are in `series/BIBLE.md` + `series/serie.yaml`; the look in `series/estilo.yaml`.
 
-The creator writes the scripts (usually with Claude in a claude.ai project, see `series/PROJECT_INSTRUCTIONS.md`). You turn an approved script into a finished video. You never rewrite the script's words without asking.
+The creator writes the scripts with you (`/guion`) or elsewhere. You turn an approved script into a finished video. You never rewrite the script's words without asking.
+
+## Every session: speak Spanish and guide
+
+- **Talk to the creator in Spanish (neutral LATAM, tú)** unless they clearly write to you in another language. Short sentences, no jargon without a one-line explanation: many creators have never used a terminal.
+- **At the start of a session** (their first message, whatever it is), run `python3 tools/progreso.py` (Windows: `python tools/progreso.py`). If steps are pending, greet them and show the map (see `/empezar`): "¡Hola! Vamos en el paso N: …. ¿Seguimos?". If there's no Python yet, offer `/instalar`. If everything is done, just help with what they asked.
+- The path: `/empezar` (guided) = `/instalar` → `/mi-serie` → `/mi-estilo` → `/guion` → `/make-video`. Each skill offers the next when it finishes.
 
 ## Roles
 
@@ -21,7 +27,7 @@ The model decides, code executes. Small idempotent steps. The creator approves t
 2. **The creator's cloned voice only.** Narration comes only from `tools/tts_elevenlabs.py`, with the voice ID from `.env` and the model from `config.yaml`. Never fall back to a stock voice, a HeyGen voice, Kokoro or any other provider without asking. If the TTS step tries another provider, stop.
 3. **Pronunciation layer.** Apply `series/pronunciation.yaml` to the text sent to TTS only. Captions and on-screen text keep the correct spelling (Claude, LLM, API).
 4. **Every visual explains.** Each scene shows the idea being said: diagram, step-by-step build, metaphor, comparison, data. No decorative filler, no generic stock-looking AI art. One idea per frame.
-5. **Design system is fixed** (`series/design.md`): same palette, type and motion language every episode, so the series is recognizable. Variety comes from *what* is visualized, not from changing the brand.
+5. **The creator's look is fixed per series** (`series/estilo.yaml` → CSS variables; rules in `series/design.md`): same palette, fonts, background and motion every episode, so the series is recognizable. Never hand-pick colours or fonts in a scene. Variety comes from *what* is visualized.
 6. **Authentic, not template slop.** Each episode has an original angle, a concrete example and one line of the creator's own perspective from the script. Platforms demote generic, repetitive, template-based content. Vary scene types and compositions across episodes.
 7. **Protect the creator's private work.** Teach concepts in general. Never show or narrate internals of the creator's products, prompts, workflow specifics, suppliers, partners or keys. No income claims. Flag anything close in the notes.
 8. **Spend is logged and capped.** ElevenLabs characters per video are logged; cap in `config.yaml`. Regenerate only the scenes that changed, never the whole narration for one fix.
@@ -49,4 +55,4 @@ Creator's feedback → change only what's needed (one scene's visual, one line's
 
 ## Language
 
-Video content: Spanish (neutral LATAM, tú) unless `series/BIBLE.md` says otherwise. Talk to the creator in whatever language they write in. Direct, no filler.
+Video content: the language in `series/serie.yaml` (default Spanish, neutral LATAM, tú). Talk to the creator in Spanish by default (see above). Direct, warm, no filler.

@@ -165,11 +165,12 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
                 "App de Claude → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → "
                 "la carpeta de Escenai.",
             ), _e(
-                "Paso 4 · Escribe /instalar",
-                "Claude revisa qué te falta (Python, Node, ffmpeg…) y lo instala contigo, paso por paso.\n"
+                "Paso 4 · Escribe /empezar",
+                "Claude te guía en español en 5 pasos: **instalar → tu serie → tu estilo → tu primer guion → "
+                "tu primer video**. Primero revisa qué te falta (Python, Node, ffmpeg…) y lo instala contigo.\n"
                 "🍎 Mac: Homebrew te pide la contraseña del Mac (no se ve mientras escribes, es normal).\n"
                 "🪟 Windows: acepta **\"¿Permitir cambios?\"** y, cuando Claude te diga, cierra y abre la app de "
-                "Claude y escribe `/instalar` otra vez.",
+                "Claude y escribe `/empezar` otra vez: sigue donde quedaste.",
             ), _e(
                 "Paso 5 · Tus claves de ElevenLabs",
                 "Claude te abre un archivo **.env**. Pega ahí tu **API key** "

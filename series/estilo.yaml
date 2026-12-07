@@ -8,6 +8,7 @@ nombre: "Mi serie"
 fondo: minimal
 vibra: "claro, cercano y moderno"
 energia: media          # calmada | media | alta
+confirmado: false       # /mi-estilo lo pone en true cuando apruebas tu muestra
 
 # paleta:               # opcional: tus colores de marca (hex)
 #   fondo: "#0f1115"
