@@ -15,7 +15,7 @@ scripts/NNN-slug.md → /make-video → you approve the voice → scenes + capti
 
 ## Requirements
 
-- A Mac (Windows via WSL is experimental)
+- A Mac, or a Windows 10/11 PC (beta)
 - The **Claude desktop app** on a paid plan (Pro or above): Escenai runs in its **Code** tab
 - An [ElevenLabs](https://elevenlabs.io) account with **your cloned voice** (Instant Voice Clone, ~2 min of clean audio) and an API key with Text to Speech access
 
@@ -25,7 +25,7 @@ No coding or terminal needed: Claude installs the rest with you.
 
 1. **Download:** green **Code → Download ZIP** on this page; unzip and move the folder to **Documents**.
 2. **Open it in Claude:** Claude desktop app → **Code** tab → under the prompt box pick **Local** → **Open folder…** → the Escenai folder.
-3. **Type `/instalar`** and follow along. Claude checks what's missing (Homebrew, Python, Node, ffmpeg…) and installs it with you. Only Homebrew needs your Mac password, typed by you.
+3. **Type `/instalar`** and follow along. Claude checks what's missing (Python, Node, ffmpeg…) and installs it with you. On Mac, Homebrew asks for your password (you type it); on Windows, you accept the "allow changes?" prompts and reopen the Claude app when asked.
 4. **Your ElevenLabs keys** go in the `.env` file Claude opens for you. **Never paste them in a chat or in Discord.**
 5. Claude finishes with a 30-second **test video** in your voice.
 

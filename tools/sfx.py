@@ -32,6 +32,8 @@ import numpy.typing as npt
 import yaml
 from pydantic import BaseModel, Field
 
+from tools.envpaths import earshot_bin
+
 SR = 48_000
 FADE_S = 0.025  # fade the head of any hit that gets trimmed (an abrupt start clicks in AAC)
 MIN_GAP_S = 0.15  # closer than this, two cues read as one beat
@@ -185,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"LINT {e}")
     if errs or a.check:
         return 1 if errs else 0
-    bed = build_bed(placed, a.total, Path(cfg["earshot_bin"]).resolve(), Path(cfg["cache_dir"]).resolve())
+    bed = build_bed(placed, a.total, earshot_bin(cfg["earshot_bin"]), Path(cfg["cache_dir"]).resolve())
     peak = float(np.max(np.abs(bed))) if len(bed) else 0.0
     if peak > 1.0:
         print(f"WARN bed peaks at {peak:.2f} (> 0 dBFS): lower the overlapping cues")

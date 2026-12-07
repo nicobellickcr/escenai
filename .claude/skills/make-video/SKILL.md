@@ -9,7 +9,7 @@ Read first: `CLAUDE.md`, `series/LEARNINGS.md`, `series/design.md`, `series/BIBL
 Task list: one task per stage below.
 
 Conventions
-- `EP` = `NNN-slug` (from front matter). Project = `videos/EP/`. Python = `.venv/bin/python`.
+- `EP` = `NNN-slug` (from front matter). Project = `videos/EP/`. `PY` = the project Python: `.venv/bin/python` on Mac/Linux, `.venv/Scripts/python.exe` on Windows (below written as `.venv/bin/python`: swap on Windows).
 - `HF` = `node .claude/skills/hyperframes/scripts/plugin-cli.mjs --cli-version 0.10.2`, run **inside** `videos/EP/` as `node ../../.claude/skills/...`. Never `npx hyperframes` directly.
 - Format: 1080×1920, 30 fps, theme `oro` (design.md). Every check uses `--safe-zone reels`.
 - Never run `hyperframes tts`, `heygen-tts.mjs`, or the audio engine with `text` lines: narration comes only from `tools/tts_elevenlabs.py` (the creator's cloned voice). If anything tries another voice provider, stop.
@@ -50,7 +50,7 @@ Writes `script.json` + `lines.json`, prints the report. `blocking` or `warnings`
 
 ## 5. Music + sound effects
 - **Music:** CC0 only (Openverse/freesound, licence checked per track; credit in `assets/bgm/CREDITS.md`). Offer the creator 2–3 previews in `output/EP/musica_*.mp3`; bake the pick with ffmpeg: fixed gain from a LUFS measurement (≈ 20 dB under the voice), `sidechaincompress` against the voice, fades. Never single-pass `loudnorm` in the chain (it truncates).
-- **SFX** (earshot bank, `make sfx-env` once): write `videos/EP/sfx_cues.json` from the plan's sound column, cue times scene-local = the reveal's time in the scene's code. Rules (video-director sound.md, enforced by the tool's lint): accent, don't narrate; about half the scene changes silent; one hero impact on the hook payoff and the definition/payoff moments (≤ 5 per film, hero gain 0.25–0.35); support 0.08–0.2; never the same sound twice in a row; a burst of 10 hits = one swoosh; continuous motion silent unless it's the material at work (typing). Film vocabulary: whoosh = camera move, impact = landing, note/mallet = something lights, foley (paper, wood, typing) = matching material. No game bleeps.
+- **SFX** (earshot bank, `python tools/setup.py --only-sfx` once): write `videos/EP/sfx_cues.json` from the plan's sound column, cue times scene-local = the reveal's time in the scene's code. Rules (video-director sound.md, enforced by the tool's lint): accent, don't narrate; about half the scene changes silent; one hero impact on the hook payoff and the definition/payoff moments (≤ 5 per film, hero gain 0.25–0.35); support 0.08–0.2; never the same sound twice in a row; a burst of 10 hits = one swoosh; continuous motion silent unless it's the material at work (typing). Film vocabulary: whoosh = camera move, impact = landing, note/mallet = something lights, foley (paper, wood, typing) = matching material. No game bleeps.
   `.venv/bin/python -m tools.sfx --project videos/EP --total <s>` → `assets/sfx/bed.wav`; mount `<audio id="sfx" src="assets/sfx/bed.wav" data-start="0" data-duration="<total>" data-volume="1">` on its own track.
 
 ## 6. Stills + self-review

@@ -64,7 +64,7 @@ Es gratis y de código abierto. Aquí te ayudamos a instalarlo y a sacar tu prim
 Romper las reglas = advertencia → timeout → expulsión.
 
 ## #instalación (pinned)
-**Cómo instalar Escenai (≈ 15 minutos) · Mac**
+**Cómo instalar Escenai (≈ 15 minutos) · Mac y Windows**
 
 **Necesitas**
 • La **app de escritorio de Claude** con plan de pago (Pro o superior) → claude.ai/download
@@ -73,9 +73,10 @@ Romper las reglas = advertencia → timeout → expulsión.
 **Pasos**
 1️⃣ Descarga Escenai: GitHub → botón verde **Code → Download ZIP** → descomprímelo y mueve la carpeta a **Documentos**.
 🔗 https://github.com/nicobellickcr/escenai
-2️⃣ Abre la app de Claude → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → la carpeta de Escenai.
+2️⃣ Abre la app de Claude (Windows: instálala desde claude.ai/download) → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → la carpeta de Escenai.
 3️⃣ Escribe **/instalar** y sigue a Claude. Te revisa qué falta y lo instala contigo, paso por paso.
-   🔑 Solo un paso lo haces tú: Homebrew te pide la contraseña de tu Mac (no se ve mientras escribes, es normal).
+   🍎 Mac: Homebrew te pide la contraseña de tu Mac (no se ve mientras escribes, es normal).
+   🪟 Windows: acepta los avisos de "¿Permitir que esta app haga cambios?" y, cuando Claude te diga, cierra y vuelve a abrir la app de Claude.
 4️⃣ Tus claves de ElevenLabs van en el archivo **.env** que Claude te abre. **Nunca las pegues en el chat ni aquí.**
 5️⃣ Claude termina con un video de prueba de 30 segundos con tu voz. 🎉
 

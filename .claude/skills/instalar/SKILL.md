@@ -10,24 +10,30 @@ The person is probably not technical and is using Claude Code in the Claude desk
 `tools/doctor.py` decides what is missing (deterministic, stdlib only). You follow its report. Never improvise a different install method.
 
 ## Loop
-1. Run `python3 tools/doctor.py` (if `python3` is missing on a Mac, macOS will offer to install the "command line developer tools": tell them to click **Instalar**, wait, then run it again).
+1. Run `python3 tools/doctor.py` (Windows: `python tools/doctor.py`, or `py tools/doctor.py`). If no Python answers at all: on Mac, macOS offers the "command line developer tools" → tell them to click **Instalar**, wait, retry; on Windows, run `winget install -e --id Python.Python.3.13 --accept-source-agreements --accept-package-agreements`, then they close and reopen the Claude app.
 2. Read the JSON. Say in one line what's ready ✅ and what's missing ⬜, as a short checklist.
 3. Fix the FIRST missing item in this order, then go back to step 1:
-   `homebrew → git → python → node → ffmpeg → updates → python_env → sfx_bank → hyperframes_skills → elevenlabs_keys`
+   `package_manager → git → python → node → ffmpeg → updates → python_env → sfx_bank → hyperframes_skills → elevenlabs_keys`
 4. When `"ok": true`, do the smoke test (below).
 
 ## How to fix each item
 - **`manual: true` items: you do NOT run them.**
-  - `homebrew`: it asks for the Mac password, which you can't type. Tell them: "Abre la terminal de la app (menú **View → Terminal**, o `Ctrl + ``), pega este comando, presiona Enter y escribe la contraseña de tu Mac (no se ve mientras escribes, es normal)." Give the `fix` command in a code block. When it ends, Homebrew prints 2–3 "Next steps" lines (`echo … >> ~/.zprofile` and `eval …`): they must paste those too. Then you continue.
+  - `package_manager` on Mac (Homebrew): it asks for the Mac password, which you can't type. Tell them: "Abre la terminal de la app (menú **View → Terminal**, o `Ctrl + ``), pega este comando, presiona Enter y escribe la contraseña de tu Mac (no se ve mientras escribes, es normal)." Give the `fix` command in a code block. When it ends, Homebrew prints 2–3 "Next steps" lines (`echo … >> ~/.zprofile` and `eval …`): they must paste those too. Then you continue.
   - `elevenlabs_keys`: run `cp -n .env.example .env`, then `open -e .env` (opens TextEdit). Tell them where to find each value: ElevenLabs → **Developers → API Keys** → crear key con permiso de Text to Speech; ElevenLabs → **Voices** → tu voz clonada → menú ⋯ → **Copy voice ID**. They paste both after the `=`, save (Cmd+S), close. **Never ask them to paste keys in the chat. If they do, tell them to rotate that key in ElevenLabs.** Re-run doctor to confirm (it never prints the values).
   - If they have no cloned voice yet: point them to ElevenLabs → Voices → **Create Voice → Instant Voice Clone** with ~2 min of clean audio (quiet room, natural reading, the energy they want in their videos). Don't continue until they have a Voice ID.
-- **Other items:** run the `fix` command yourself (the app asks them to approve: tell them it's safe and what it does in one line). Long ones (`make setup`, `make sfx-env`) take 1–3 min: say so before starting.
+- **Other items:** run the `fix` command yourself (the app asks them to approve: tell them it's safe and what it does in one line). Long ones (`tools/setup.py`) take 1–3 min: say so before starting.
 - `updates`: means the folder came from a ZIP. Run `python3 tools/actualizar.py --connect` so `/actualizar` works later.
 - `hyperframes_skills`: after `npx -y hyperframes skills update`, tell them to **start a new Claude Code session** (new chat in the Code tab, same folder) and type `/instalar` again: skills only load in a new session.
-- Windows: Escenai is tested on Mac. On Windows, stop and tell them to use WSL (Claude desktop → environment selector → WSL) and ask in the Discord #ayuda-errores.
+- **Windows** (native, no WSL needed):
+  - `package_manager` = winget. Missing → manual: open the `fix` link (Microsoft Store, "App Installer"), install/update, reopen Claude.
+  - Installs use `winget install …` (the `fix` field). You can run them; Windows may show a **"¿Permitir que esta app haga cambios?"** prompt: tell them to click **Sí**.
+  - **After each winget install, the new program isn't visible until the Claude app restarts.** Batch: run all missing winget installs (git, python, node, ffmpeg) one after another, then ask them to close and reopen the Claude app (same folder), type `/instalar` again.
+  - The `.env` opens in Notepad (`notepad .env`); save with Ctrl+S.
+  - Open the test video with `start output/000-plantilla/final_v1.mp4`.
+  - Windows is newer than Mac support: if something Windows-specific fails twice, send them to Discord #ayuda-errores with the doctor output.
 
 ## Smoke test (≈ 3 min, ≈ 300 ElevenLabs characters)
-Tell them what it costs, then run `/make-video scripts/000-plantilla.md` with no stops except the voice check. Success = `output/000-plantilla/final_v1.mp4` exists: run `open output/000-plantilla/final_v1.mp4`.
+Tell them what it costs, then run `/make-video scripts/000-plantilla.md` with no stops except the voice check. Success = `output/000-plantilla/final_v1.mp4` exists: run `open output/000-plantilla/final_v1.mp4` (Windows: `start output/000-plantilla/final_v1.mp4`).
 
 ## Finish
 Short message:

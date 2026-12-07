@@ -133,3 +133,36 @@ def test_doctor_version_parse() -> None:
     assert doctor.parse_version("Python 3.13.1") == (3, 13, 1)
     assert doctor.parse_version("v20.11") == (20, 11)
     assert doctor.parse_version("nope") == ()
+
+
+def test_venv_paths_per_os(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from tools import envpaths
+
+    monkeypatch.setattr(envpaths, "is_windows", lambda: True)
+    assert envpaths.venv_exe(tmp_path / ".venv", "python") == tmp_path / ".venv" / "Scripts" / "python.exe"
+    monkeypatch.setattr(envpaths, "is_windows", lambda: False)
+    assert envpaths.venv_exe(tmp_path / ".venv", "python") == tmp_path / ".venv" / "bin" / "python"
+
+
+def test_earshot_bin_falls_back_to_this_os(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from tools import envpaths
+
+    monkeypatch.setattr(envpaths, "is_windows", lambda: True)
+    got = envpaths.earshot_bin(".venv-earshot/bin/earshot", tmp_path)
+    assert got == tmp_path / ".venv-earshot" / "Scripts" / "earshot.exe"
+
+
+def test_doctor_windows_uses_winget(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(doctor, "os_name", lambda: "Windows")
+    monkeypatch.setattr("shutil.which", lambda _: None)
+    ff = doctor.check_tool("ffmpeg", "ffmpeg")
+    assert ff.fix.startswith("winget install") and ff.fix.endswith("Gyan.FFmpeg")
+    assert any("reabrir" in n or "vuelve a abrir" in n for n in ff.notes)
+    pm = doctor.check_package_manager()
+    assert pm.ok is False and pm.manual is True
+    assert doctor.install_fix("python").endswith("Python.Python.3.13")
+
+
+def test_doctor_mac_uses_brew(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(doctor, "os_name", lambda: "Darwin")
+    assert doctor.install_fix("node") == "brew install node"
