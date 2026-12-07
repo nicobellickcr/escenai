@@ -33,6 +33,10 @@ Comfortable with git? `git clone https://github.com/nicobellickcr/escenai.git` a
 
 **Stay up to date:** type `/actualizar`. It brings in engine improvements without touching your series, scripts or videos.
 
+## Your topic, your business
+
+Escenai works for any topic: sales, fitness, finance, cooking, your SaaS, your community. Type **`/mi-serie`** and Claude sets up your series with you: what you talk about, for whom, what you sell, what viewers should do at the end (your CTA) and how long each video is (30 s to 2.5 min). Then **`/guion`** writes each episode with you, inside Claude. Examples in `series/ejemplos/`.
+
 ## Your look, not anyone else's
 
 Type **`/mi-estilo`**: Claude asks what you teach and the feel you want, then sets your background, colours, fonts and captions, and shows a preview frame before any voice is spent. It all lives in one file: `series/estilo.yaml`.

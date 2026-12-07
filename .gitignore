@@ -24,6 +24,8 @@ videos/*/assets/voice/
 !.claude/skills/instalar/
 !.claude/skills/actualizar/
 !.claude/skills/mi-estilo/
+!.claude/skills/mi-serie/
+!.claude/skills/guion/
 community/.discord_state.json
 # fonts are downloaded on demand by tools/estilo.py; only the bundled starter set is tracked
 assets/fonts/*

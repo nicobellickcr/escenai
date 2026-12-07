@@ -33,6 +33,10 @@ No necesitas saber programar ni abrir VS Code. Claude instala todo lo demás con
 
 **Mantente al día:** escribe `/actualizar`. Trae las mejoras nuevas sin tocar tu serie, tus guiones ni tus videos.
 
+## Tu tema, tu negocio
+
+Escenai sirve para cualquier tema: ventas, fitness, finanzas, cocina, tu SaaS, tu comunidad. Escribe **`/mi-serie`** y Claude arma contigo tu serie: de qué hablas, a quién, qué vendes, qué quieres que haga la gente al final (tu CTA) y cuánto dura cada video (30 s a 2,5 min). Luego **`/guion`** escribe cada episodio contigo, dentro de Claude. Ejemplos en `series/ejemplos/`.
+
 ## Tu estilo, no el de nadie más
 
 Cada creador tiene su look: escribe **`/mi-estilo`** y Claude te pregunta qué enseñas y qué sensación quieres, y arma tu fondo, colores, fuentes y subtítulos. Ves una muestra antes de gastar voz. Todo queda en un solo archivo: `series/estilo.yaml`.

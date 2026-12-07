@@ -183,10 +183,11 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
             )]},
             {"embeds": [_e(
                 "¿Y ahora?",
+                "• **Tu serie:** escribe `/mi-serie` → tu tema, tu audiencia, lo que vendes y tu CTA. "
+                "Sirve para cualquier negocio.\n"
                 "• **Tu propio estilo:** escribe `/mi-estilo` → fondo (pizarra, cuaderno, neón…), tus colores, "
                 "fuentes y subtítulos. Ves una muestra antes de gastar voz.\n"
-                "• Pídele a Claude: *\"ayúdame a llenar mi biblia de serie\"* (tu tema y tu tono).\n"
-                "• Escribe tu guion en `scripts/001-tu-tema.md` → `/make-video scripts/001-tu-tema.md`.\n"
+                "• **Tu guion:** escribe `/guion` y Claude lo escribe contigo → `/make-video scripts/001-tu-tema.md`.\n"
                 "• Mejoras nuevas: `/actualizar` (no toca tus guiones ni tus videos).\n\n"
                 f"¿Error? Abre un post en {ch['ayuda']} con la etiqueta de tu sistema y una captura. "
                 f"Comparte tu video en {ch['videos']} 🌟",
@@ -201,6 +202,8 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
             "**¿Puedo usar otra voz?** Solo la tuya o una con permiso escrito.\n\n"
             "**Claude no encuentra un programa que acabo de instalar (Windows).** Cierra y vuelve a abrir la app "
             "de Claude.\n\n"
+            "**¿Sirve para mi tema o negocio?** Sí: ventas, fitness, finanzas, cocina, tu comunidad… "
+            "Escribe `/mi-serie` y Claude arma tu serie con tu oferta y tu CTA. Videos de 30 s a 2,5 min.\n\n"
             "**¿Mis videos se verán iguales a los de Nick?** No. Escribe `/mi-estilo` y elige tu fondo, colores, "
             "fuentes y subtítulos. Todo queda en `series/estilo.yaml`.\n\n"
             "**¿Cómo actualizo?** Escribe `/actualizar` en Claude.\n\n"

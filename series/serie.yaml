@@ -1,0 +1,14 @@
+# Tu serie en datos. Lo llena /mi-serie (o edítalo tú). La parte en prosa está en series/BIBLE.md.
+nombre: "Mi serie"
+tema: ""                 # de qué hablas: "cómo convertirte en setter de citas de ventas"
+audiencia: ""            # quién te ve: "jóvenes de LATAM que quieren su primer trabajo remoto en ventas"
+idioma: es
+formato: largo           # corto (≈30–45 s) · medio (≈60–90 s) · largo (≈2–2,5 min)
+estructura: libre        # niveles (temario por niveles) · pilares (temas fijos que rotan) · libre
+
+oferta:
+  que_vendes: ""         # tu producto, servicio o comunidad (o vacío si solo creas contenido)
+  para_quien: ""
+  cta_hablado: "Sígueme aquí para más."     # lo que DICE la voz al final (nunca tu @)
+  cta_pantalla: "@tu_usuario"               # lo que se VE en pantalla
+  palabra_clave: ""      # opcional: "Comenta SETTER y te envío la guía"

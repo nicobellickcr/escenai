@@ -38,7 +38,7 @@ Tell them what it costs, then run `/make-video scripts/000-plantilla.md` with no
 ## Finish
 Short message:
 - "¡Listo! Escenai está instalado." + what they just made.
-- Next 3 steps: 0) **`/mi-estilo`** para que sus videos tengan su propio look (fondo, colores, fuentes, subtítulos), 1) editar `series/BIBLE.md` con su tema y tono (o pedirte "ayúdame a llenar mi biblia de serie"), 2) escribir su primer guion en `scripts/001-...md` (`scripts/_TEMPLATE.md` es el formato), 3) `/make-video scripts/001-....md`.
+- Next 4 steps, in order: 1) **`/mi-serie`**: su tema, audiencia, lo que vende y su CTA (sirve para cualquier negocio o tema), 2) **`/mi-estilo`**: su look (fondo, colores, fuentes, subtítulos), 3) **`/guion`**: su primer episodio, 4) **`/make-video scripts/001-….md`**.
 - "Para recibir mejoras: `/actualizar`. ¿Dudas? Discord #ayuda-errores."
 
 ## If something fails

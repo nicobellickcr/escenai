@@ -129,3 +129,26 @@ def test_spoken_handle_blocks_the_script() -> None:
         scenes=[Scene(n=1, id="s01", title="t", voz="Sígueme en @mi_canal.", visual="v")],
     )
     assert any("handle" in b for b in check(ep, is_smoke_test=True).blocking)
+
+
+def test_targets_follow_serie_format(tmp_path: Path) -> None:
+    from tools import serie
+
+    p = tmp_path / "serie.yaml"
+    p.write_text("formato: corto\n", encoding="utf-8")
+    assert serie.load(p).target_words == (70, 120)
+    p.write_text("formato: medio\n", encoding="utf-8")
+    assert serie.load(p).target_words == (150, 230)
+    assert serie.load(tmp_path / "missing.yaml").target_words == (300, 380)
+
+
+def test_nivel_is_optional_and_target_is_respected() -> None:
+    text = (
+        "---\nid: '005'\nslug: setter\ntitulo: Setter\n---\n\n"
+        "## Escena 1 — Gancho\nVOZ: " + " ".join(["palabra"] * 18) + "\nVISUAL: Un chat.\n"
+    )
+    ep = parse(text)
+    assert ep.nivel is None
+    rep = check(ep, target=(10, 20))
+    assert rep.warnings == [] and rep.blocking == []
+    assert check(ep, target=(70, 120)).warnings  # too short for a corto

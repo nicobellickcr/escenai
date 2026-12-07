@@ -16,8 +16,9 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field
 
-MAX_WORDS_PER_VOZ = 20
-TARGET_WORDS = (300, 380)
+from tools.serie import MAX_WORDS_PER_VOZ
+from tools.serie import load as load_serie
+
 SCENE_HEADER = re.compile(r"^##\s+Escena\s+(\d+)\s*[—–-]\s*(.+?)\s*$")
 HANDLE = re.compile(r"@\w+")  # the @handle is on screen only, never spoken
 FIELD = re.compile(r"^(VOZ|VISUAL|PANTALLA):\s*(.*)$")
@@ -40,7 +41,7 @@ class Episode(BaseModel):
     id: str
     slug: str
     titulo: str
-    nivel: int
+    nivel: int | None = None  # optional: only series organised in levels use it
     episodio_siguiente: str = ""
     scenes: list[Scene]
 
@@ -73,13 +74,13 @@ def parse(text: str) -> Episode:
         id=str(meta["id"]),
         slug=str(meta["slug"]),
         titulo=str(meta["titulo"]),
-        nivel=int(meta["nivel"]),
+        nivel=int(meta["nivel"]) if meta.get("nivel") not in (None, "") else None,
         episodio_siguiente=str(meta.get("episodio_siguiente") or ""),
         scenes=[Scene.model_validate(s) for s in scenes],
     )
 
 
-def check(ep: Episode, is_smoke_test: bool = False) -> Report:
+def check(ep: Episode, is_smoke_test: bool = False, target: tuple[int, int] | None = None) -> Report:
     blocking: list[str] = []
     warnings: list[str] = []
     if not ep.scenes:
@@ -92,9 +93,12 @@ def check(ep: Episode, is_smoke_test: bool = False) -> Report:
         if not s.visual:
             blocking.append(f"Escena {s.n}: missing VISUAL")
     total = sum(s.words for s in ep.scenes)
-    lo, hi = TARGET_WORDS
+    lo, hi = target or load_serie().target_words
     if not is_smoke_test and not lo <= total <= hi:
-        warnings.append(f"{total} words total; target {lo}–{hi} (≈ 2–2.5 min)")
+        warnings.append(
+            f"{total} words total; target {lo}–{hi} "
+            f"(≈ {round(lo / 2.5)}–{round(hi / 2.5)} s, series/serie.yaml)"
+        )
     return Report(words_total=total, scenes=len(ep.scenes), blocking=blocking, warnings=warnings)
 
 
