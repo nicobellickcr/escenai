@@ -23,3 +23,4 @@ videos/*/assets/voice/
 !.claude/skills/make-video/
 !.claude/skills/instalar/
 !.claude/skills/actualizar/
+community/.discord_state.json
