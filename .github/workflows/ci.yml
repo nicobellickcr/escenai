@@ -19,6 +19,9 @@ jobs:
         with:
           node-version: "22"
       - uses: FedericoCarboni/setup-ffmpeg@v3
+        if: runner.os != 'macOS'
+      - run: brew install ffmpeg
+        if: runner.os == 'macOS'
       - name: Setup (same script students run)
         run: python tools/setup.py --sfx
       - name: Doctor (report only; keys and skills are expected missing in CI)
