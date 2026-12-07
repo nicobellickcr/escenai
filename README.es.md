@@ -33,6 +33,14 @@ No necesitas saber programar ni abrir VS Code. Claude instala todo lo demás con
 
 **Mantente al día:** escribe `/actualizar`. Trae las mejoras nuevas sin tocar tu serie, tus guiones ni tus videos.
 
+## Tu estilo, no el de nadie más
+
+Cada creador tiene su look: escribe **`/mi-estilo`** y Claude te pregunta qué enseñas y qué sensación quieres, y arma tu fondo, colores, fuentes y subtítulos. Ves una muestra antes de gastar voz. Todo queda en un solo archivo: `series/estilo.yaml`.
+
+8 fondos para empezar (pizarra, tablero blanco, cuaderno, papel, minimal, espacio, neón, cuadrícula), 13 fuentes libres, y tus propios colores de marca:
+
+![Fondos de Escenai](docs/estilos.png)
+
 ## Cómo sale un episodio
 
 1. **Escribe el guion** con el formato de `scripts/_TEMPLATE.md` (ejemplo completo: `scripts/001-que-es-un-llm.md`). Lo más fácil: un proyecto en claude.ai con `series/PROJECT_INSTRUCTIONS.md` como instrucciones y `series/BIBLE.md` + `scripts/_TEMPLATE.md` como conocimiento. Un chat = un episodio.
@@ -59,7 +67,8 @@ No necesitas saber programar ni abrir VS Code. Claude instala todo lo demás con
 
 | Quieres cambiar | Edita |
 |---|---|
-| Colores, fuentes, movimiento | `series/design.md` (+ `templates/shell.html`) |
+| Fondo, colores, fuentes, subtítulos | `series/estilo.yaml` (o `/mi-estilo`) |
+| Reglas de movimiento y composición | `series/design.md` |
 | Una palabra que la voz pronuncia mal | `series/pronunciation.yaml` |
 | Tono, estructura, temario | `series/BIBLE.md` |
 | Una regla que Claude siempre debe seguir | `series/LEARNINGS.md` |

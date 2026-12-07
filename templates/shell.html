@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="es" data-theme="oro">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=1080, height=1920" />
     <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
     <style>
-      /* Series design system: series/design.md. 9:16 vertical.
-         Theme switch: data-theme="oro" (default) | "cyan" on <html>. */
+      /* Base tokens (fallback). The creator's look (series/estilo.yaml) is injected at the end of
+         this <style> by `python -m tools.estilo apply --project videos/EP` and overrides these. */
       @font-face {
         font-family: "Space Grotesk";
         src: url("assets/fonts/SpaceGrotesk-Variable.ttf") format("truetype");
@@ -37,11 +37,6 @@
         --font-display: "Space Grotesk", sans-serif;
         --font-body: "Inter", sans-serif;
         --font-mono: "JetBrains Mono", monospace;
-      }
-      html[data-theme="oro"] {
-        --accent: #f2c14e;
-        --accent-rgb: 242, 193, 78;
-        --accent-2: #3be8ff;
       }
       * {
         margin: 0;

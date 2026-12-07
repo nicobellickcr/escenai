@@ -24,4 +24,5 @@ pythonpath = ["."]
 
 [tool.ruff.lint.per-file-ignores]
 "tools/captions.py" = ["E501"]  # embedded HTML/JS template
+"tools/estilo.py" = ["E501"]  # embedded CSS/HTML templates
 "longform/ass.py" = ["E501"]  # ASS header lines are fixed-format

@@ -5,17 +5,17 @@ description: Turn an approved Spanish script (scripts/NNN-slug.md) into a finish
 
 # /make-video <scripts/NNN-slug.md>
 
-Read first: `CLAUDE.md`, `series/LEARNINGS.md`, `series/design.md`, `series/BIBLE.md` (format section), `config.yaml`, and the installed `hyperframes` skill (install: README → Setup) (`SKILL.md`, `references/types/explainer.md`, `references/types/vertical.md`, `references/motion.md`, `references/captions.md`).
+Read first: `CLAUDE.md`, `series/LEARNINGS.md`, `series/design.md`, `series/estilo.md` (the creator's look), `series/BIBLE.md` (format section), `config.yaml`, and the installed `hyperframes` skill (install: README → Setup) (`SKILL.md`, `references/types/explainer.md`, `references/types/vertical.md`, `references/motion.md`, `references/captions.md`).
 Task list: one task per stage below.
 
 Conventions
 - `EP` = `NNN-slug` (from front matter). Project = `videos/EP/`. `PY` = the project Python: `.venv/bin/python` on Mac/Linux, `.venv/Scripts/python.exe` on Windows (below written as `.venv/bin/python`: swap on Windows).
 - `HF` = `node .claude/skills/hyperframes/scripts/plugin-cli.mjs --cli-version 0.10.2`, run **inside** `videos/EP/` as `node ../../.claude/skills/...`. Never `npx hyperframes` directly.
-- Format: 1080×1920, 30 fps, theme `oro` (design.md). Every check uses `--safe-zone reels`.
+- Format: 1080×1920, 30 fps. **Look = `series/estilo.yaml`** (generated brief: `series/estilo.md`; never hand-pick colours/fonts). Every check uses `--safe-zone reels`.
 - Never run `hyperframes tts`, `heygen-tts.mjs`, or the audio engine with `text` lines: narration comes only from `tools/tts_elevenlabs.py` (the creator's cloned voice). If anything tries another voice provider, stop.
 
 ## 0. Scaffold (first: `init` refuses a non-empty folder)
-`HF init videos/EP --skip-skills` (run from the repo root), then copy `assets/fonts/*` into `videos/EP/assets/fonts/` and the `<head>` (fonts, `:root` vars, themes) + 1080×1920 `#root` shell from `templates/shell.html`. `<html data-theme="oro">`. Copy `templates/fx.js` → `videos/EP/assets/fx.js` (motion helpers incl. the seam-safe `enter`/`exit`).
+`HF init videos/EP --skip-skills` (run from the repo root), then copy `assets/fonts/*` into `videos/EP/assets/fonts/` and the `<head>` (fonts, `:root` vars, themes) + 1080×1920 `#root` shell from `templates/shell.html`. Then `.venv/bin/python -m tools.estilo check` (fix contrast warnings with the creator) and `.venv/bin/python -m tools.estilo apply --project videos/EP` (injects the creator's palette, fonts, background and caption style; copies the fonts). No `series/estilo.yaml` yet → suggest `/mi-estilo` first. Copy `templates/fx.js` → `videos/EP/assets/fx.js` (motion helpers incl. the seam-safe `enter`/`exit`).
 
 ## 1. Check the script (don't build on a broken script)
 ```
@@ -44,7 +44,7 @@ Writes `script.json` + `lines.json`, prints the report. `blocking` or `warnings`
 - One sub-composition per scene in `compositions/sNN.html` (contract in the hyperframes skill; ids prefixed `sNN-`), hosts on track 1 at the schedule offsets. Voice: one `<audio id="vo-sNN" src="assets/voice/sNN.wav" data-start=… data-duration=<voice duration_s> data-volume="1">` per scene on its own track (without `data-duration` the clip is treated as running to the end → overlap warnings).
 - **Seams (without this, every cut blinks 1–2 empty frames):** each scene's first element uses `FX.enter(tl, sel)` (visible on frame 0, settles in); the stage leaves with `FX.exit(tl, "#sNN-stage", <scene slot>)`, never `FX.out` on the whole stage. `tools.qa_render` fails any empty seam.
 - GSAP can't tween colours written as `rgba(var(--accent-rgb), …)`: fade an overlay element's opacity instead.
-- Reveal each part when the voice names it (word timestamps), across the back half of the scene. Motion per design.md: springy pop-ins, flowing signal dots, rolling numbers, push-in ≤ 5 %, cuts or ≤ 300 ms wipes. Frame 0 = the hook line on screen (it's the Reels cover).
+- Reveal each part when the voice names it (word timestamps), across the back half of the scene. Motion per design.md, at the energy in estilo.md; scene stages are transparent (the series background lives in `#bg`), colours and fonts only via the CSS variables: springy pop-ins, flowing signal dots, rolling numbers, push-in ≤ 5 %, cuts or ≤ 300 ms wipes. Frame 0 = the hook line on screen (it's the Reels cover).
 - Captions: `.venv/bin/python -m tools.captions --project videos/EP --schedule videos/EP/schedule.json --total <s>` (add `--quiet START,END` while an on-screen title says the same words, e.g. the end card) → `compositions/captions.html`, mounted on a host with `data-track-kind="captions"` over the whole episode. Never hand-edit it.
 - `HF check --safe-zone reels` → fix every error, weigh every warning.
 

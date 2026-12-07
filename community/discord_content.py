@@ -183,6 +183,8 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
             )]},
             {"embeds": [_e(
                 "¿Y ahora?",
+                "• **Tu propio estilo:** escribe `/mi-estilo` → fondo (pizarra, cuaderno, neón…), tus colores, "
+                "fuentes y subtítulos. Ves una muestra antes de gastar voz.\n"
                 "• Pídele a Claude: *\"ayúdame a llenar mi biblia de serie\"* (tu tema y tu tono).\n"
                 "• Escribe tu guion en `scripts/001-tu-tema.md` → `/make-video scripts/001-tu-tema.md`.\n"
                 "• Mejoras nuevas: `/actualizar` (no toca tus guiones ni tus videos).\n\n"
@@ -199,6 +201,8 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
             "**¿Puedo usar otra voz?** Solo la tuya o una con permiso escrito.\n\n"
             "**Claude no encuentra un programa que acabo de instalar (Windows).** Cierra y vuelve a abrir la app "
             "de Claude.\n\n"
+            "**¿Mis videos se verán iguales a los de Nick?** No. Escribe `/mi-estilo` y elige tu fondo, colores, "
+            "fuentes y subtítulos. Todo queda en `series/estilo.yaml`.\n\n"
             "**¿Cómo actualizo?** Escribe `/actualizar` en Claude.\n\n"
             "**¿Dónde se guarda mi video?** `output/<tu-episodio>/final_v1.mp4`.",
         )]}],

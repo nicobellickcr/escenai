@@ -33,6 +33,14 @@ Comfortable with git? `git clone https://github.com/nicobellickcr/escenai.git` a
 
 **Stay up to date:** type `/actualizar`. It brings in engine improvements without touching your series, scripts or videos.
 
+## Your look, not anyone else's
+
+Type **`/mi-estilo`**: Claude asks what you teach and the feel you want, then sets your background, colours, fonts and captions, and shows a preview frame before any voice is spent. It all lives in one file: `series/estilo.yaml`.
+
+8 starter backgrounds (chalkboard, whiteboard, notebook, paper, minimal, space, neon, grid), 13 free fonts, and your own brand colours:
+
+![Escenai backgrounds](docs/estilos.png)
+
 ## How an episode works
 
 1. **Write the script** in the format of `scripts/_TEMPLATE.md` (full example: `scripts/001-que-es-un-llm.md`). Easiest: a claude.ai project with `series/PROJECT_INSTRUCTIONS.md` as instructions and `series/BIBLE.md` + `scripts/_TEMPLATE.md` as knowledge. One chat = one episode.
@@ -59,7 +67,8 @@ Comfortable with git? `git clone https://github.com/nicobellickcr/escenai.git` a
 
 | Want to change | Edit |
 |---|---|
-| Colours, fonts, motion | `series/design.md` (+ `templates/shell.html`) |
+| Background, colours, fonts, captions | `series/estilo.yaml` (or `/mi-estilo`) |
+| Motion and layout rules | `series/design.md` |
 | A word the voice mispronounces | `series/pronunciation.yaml` |
 | Tone, structure, curriculum | `series/BIBLE.md` |
 | A rule Claude must always follow | `series/LEARNINGS.md` |

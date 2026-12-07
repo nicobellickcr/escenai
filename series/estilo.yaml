@@ -1,0 +1,31 @@
+# Tu identidad visual. Cambia esto (o escribe /mi-estilo y Claude te ayuda), luego:
+#   python -m tools.estilo check   → valida y avisa si algo se lee mal
+#   python -m tools.estilo fonts   → descarga tus fuentes
+# Fondos: minimal · espacio · pizarra · pizarra-blanca · cuaderno · papel · neon · cuadricula
+# Si no pones paleta o fuentes, se usan las del fondo elegido.
+
+nombre: "Mi serie"
+fondo: minimal
+vibra: "claro, cercano y moderno"
+energia: media          # calmada | media | alta
+
+# paleta:               # opcional: tus colores de marca (hex)
+#   fondo: "#0f1115"
+#   superficie: "#1a1d24"
+#   texto: "#f4f4f5"
+#   texto_suave: "#a1a1aa"
+#   acento: "#4f8cff"     # lo que resalta (palabra activa de subtítulos, flechas, lo importante)
+#   acento_2: "#ffb547"   # el "¡ajá!" (números, datos)
+#   error: "#ff5c7a"
+
+# fuentes:              # opcional: Space Grotesk, Inter, JetBrains Mono, Montserrat, Nunito, Unbounded,
+#   titulos: "Montserrat"   # Fredoka, Caveat, Patrick Hand, Permanent Marker, Bebas Neue, Archivo Black,
+#   cuerpo: "Inter"         # DM Serif Display
+#   mono: "JetBrains Mono"
+
+subtitulos:
+  tamano: 64            # 44–96
+  posicion: abajo       # abajo | centro
+  mayusculas: false
+  resaltado: color      # color (la palabra cambia de color) | caja (caja de color detrás, estilo TikTok)
+  fuente: cuerpo        # cuerpo | titulos
