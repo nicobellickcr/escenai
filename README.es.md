@@ -24,7 +24,7 @@ No necesitas saber programar ni abrir VS Code. Claude instala todo lo demás con
 ## Instalación (≈ 15 minutos)
 
 1. **Descarga Escenai:** en esta página, botón verde **Code → Download ZIP**. Descomprime el ZIP y mueve la carpeta a **Documentos**.
-2. **Ábrela en Claude:** app de escritorio de Claude → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → la carpeta de Escenai.
+2. **Ábrela en Claude:** app de escritorio de Claude → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → la carpeta de Escenai que tiene **`CLAUDE.md` y `README.md` adentro**. En Windows, "Extraer todo" crea una carpeta dentro de otra (`escenai-master\escenai-master`): abre la de adentro. Escribe `/` y revisa que aparezca `/empezar`.
 3. **Escribe `/empezar`** y sigue a Claude. Te lleva en 5 pasos, en español: instalar → tu serie (tema, lo que ofreces, tu CTA) → tu estilo → tu primer guion → tu primer video. Si cierras Claude a la mitad, la próxima vez sigue donde quedaste. Revisa qué te falta (Python, Node, ffmpeg…) y lo instala contigo, paso por paso. En Mac, Homebrew te pide la contraseña (ese paso lo haces tú); en Windows, aceptas los avisos de "¿Permitir cambios?" y reabres la app de Claude cuando te lo diga.
 4. **Tus claves de ElevenLabs** van en el archivo `.env` que Claude te abre. **Nunca las pegues en el chat ni en el Discord.**
 5. Al final Claude hace un **video de prueba** de 30 segundos con tu voz.

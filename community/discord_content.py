@@ -163,7 +163,10 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
             ), _e(
                 "Paso 3 · Ábrelo en Claude",
                 "App de Claude → pestaña **Code** → debajo del cuadro de texto elige **Local** → **Open folder…** → "
-                "la carpeta de Escenai.",
+                "la carpeta de Escenai que tiene **CLAUDE.md y README.md adentro**.\n"
+                "🪟 Windows: \"Extraer todo\" crea una carpeta dentro de otra (`escenai-master\\escenai-master`). "
+                "**Abre la de adentro.**\n"
+                "✅ Prueba: escribe `/` en el cuadro de texto. Si aparece `/empezar`, vas bien.",
             ), _e(
                 "Paso 4 · Escribe /empezar",
                 "Claude te guía en español en 5 pasos: **instalar → tu serie → tu estilo → tu primer guion → "
@@ -207,6 +210,9 @@ def posts(ch: dict[str, str]) -> dict[str, list[dict[str, Any]]]:
             "Escribe `/mi-serie` y Claude arma tu serie con tu oferta y tu CTA. Videos de 30 s a 2,5 min.\n\n"
             "**¿Mis videos se verán iguales a los de Nick?** No. Escribe `/mi-estilo` y elige tu fondo, colores, "
             "fuentes y subtítulos. Todo queda en `series/estilo.yaml`.\n\n"
+            "**Dice \"/empezar no es un comando aquí\".** Abriste la carpeta equivocada. Abre una sesión nueva en "
+            "la pestaña Code → **Open folder…** → la carpeta que tiene `CLAUDE.md` y `README.md` adentro (en Windows "
+            "suele ser `escenai-master\\escenai-master`, la de adentro).\n\n"
             "**¿Cómo actualizo?** Escribe `/actualizar` en Claude.\n\n"
             "**¿Dónde se guarda mi video?** `output/<tu-episodio>/final_v1.mp4`.",
         )]}],
