@@ -4,6 +4,8 @@ python -m tools.captions --project videos/000-plantilla --schedule schedule.json
   schedule.json = {"s01": 0.0, "s02": 5.12, ...}  (scene start offsets in the episode, seconds)
   reads <project>/audio_meta.json (voices[].id/words, relative to each voice file)
   writes <project>/compositions/captions.html and <project>/captions.json
+  --modo animado|cine: group size limits (tools/modos.py); default = the mode in <project>/script.json.
+  The look itself (font, colours, highlight) always comes from the member's estilo CSS variables.
 """
 
 from __future__ import annotations
@@ -16,6 +18,8 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
+
+from tools.modos import MODOS, project_modo
 
 MAX_WORDS = 4
 MAX_CHARS = 26
@@ -56,14 +60,14 @@ def drop_quiet(groups: list[Group], quiet: list[tuple[float, float]]) -> list[Gr
     return [g for g in groups if not any(a <= g.start < b for a, b in quiet)]
 
 
-def group_words(words: list[Word]) -> list[Group]:
+def group_words(words: list[Word], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS) -> list[Group]:
     groups: list[list[Word]] = []
     cur: list[Word] = []
     for i, w in enumerate(words):
         cur.append(w)
         nxt = words[i + 1] if i + 1 < len(words) else None
         chars = sum(len(x.text) + 1 for x in cur)
-        full = len(cur) >= MAX_WORDS or (nxt is not None and chars + len(nxt.text) > MAX_CHARS)
+        full = len(cur) >= max_words or (nxt is not None and chars + len(nxt.text) > max_chars)
         pause = nxt is not None and nxt.start - w.end >= PAUSE_BREAK_S and len(cur) >= 2
         if nxt is None or full or pause or w.text.endswith(SENTENCE_END):
             groups.append(cur)
@@ -153,11 +157,14 @@ def main(argv: list[str] | None = None) -> int:
         metavar="START,END",
         help="no captions starting in this range (title already on screen); repeatable",
     )
+    ap.add_argument("--modo", choices=list(MODOS), help="override the mode read from <project>/script.json")
     args = ap.parse_args(argv)
+    spec = project_modo(args.project, args.modo)
     meta = json.loads((args.project / "audio_meta.json").read_text(encoding="utf-8"))
     schedule = {k: float(v) for k, v in json.loads(args.schedule.read_text(encoding="utf-8")).items()}
     quiet = [(float(a), float(b)) for a, b in (q.split(",") for q in args.quiet)]
-    groups = drop_quiet(group_words(episode_words(meta["voices"], schedule)), quiet)
+    words = episode_words(meta["voices"], schedule)
+    groups = drop_quiet(group_words(words, spec.caption_max_words, spec.caption_max_chars), quiet)
     (args.project / "compositions").mkdir(exist_ok=True)
     (args.project / "compositions/captions.html").write_text(
         render_html(groups, args.total), encoding="utf-8"

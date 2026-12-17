@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
 
 from tools.captions import Word, drop_quiet, episode_words, group_words, render_html
+from tools.modos import MODOS
 from tools.script_parse import check, parse
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -152,3 +154,144 @@ def test_nivel_is_optional_and_target_is_respected() -> None:
     rep = check(ep, target=(10, 20))
     assert rep.warnings == [] and rep.blocking == []
     assert check(ep, target=(70, 120)).warnings  # too short for a corto
+
+
+# --- modo cine (goldens captured before cine existed) -------------------------------------
+GOLDEN = Path(__file__).parent / "golden"
+CINE_HEAD = "---\nid: '010'\nslug: x\ntitulo: T\nmodo: cine\nhook_pattern: {hook}\n---\n"
+
+
+def cine_script(last_loop: bool = True, toma: str = "broll pasillo", hook: str = "paradoja") -> str:
+    body = (
+        "## Escena 1 — Gancho\nVOZ: Una frase corta.\nVISUAL: v\nTOMA: 3d servidor\n"
+        f"## Escena 2 — Cierre\nVOZ: Otra frase.\nVISUAL: v\nTOMA: {toma}\n"
+    )
+    return (
+        CINE_HEAD.format(hook=hook)
+        + body
+        + ("LOOP: vuelve al servidor de la escena 1\n" if last_loop else "")
+    )
+
+
+def test_animado_script_json_matches_golden(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import estilo, script_parse
+
+    monkeypatch.setattr(estilo, "ESTILO", tmp_path / "missing.yaml")  # no estilo.yaml → animado
+    script_parse.main([str(ROOT / "scripts/000-plantilla.md"), "--out", str(tmp_path / "ep")])
+    out = (tmp_path / "ep" / "script.json").read_text(encoding="utf-8")
+    assert out == (GOLDEN / "plantilla_script.json").read_text(encoding="utf-8")
+    assert '"modo"' not in out and '"toma"' not in out
+
+
+def test_estilo_modo_cine_reaches_script_json(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tools import estilo, script_parse
+
+    (tmp_path / "estilo.yaml").write_text("modo: cine\n", encoding="utf-8")
+    monkeypatch.setattr(estilo, "ESTILO", tmp_path / "estilo.yaml")
+    script_parse.main([str(ROOT / "scripts/000-plantilla.md"), "--out", str(tmp_path / "ep")])
+    assert json.loads((tmp_path / "ep" / "script.json").read_text(encoding="utf-8"))["modo"] == "cine"
+
+
+@pytest.mark.parametrize("bad", ["modo: [\n", "modo: Cine2\n"], ids=["invalid-yaml", "unknown-modo"])
+def test_broken_estilo_does_not_block_the_parser(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], bad: str
+) -> None:
+    from tools.script_parse import estilo_modo
+
+    (tmp_path / "estilo.yaml").write_text(bad, encoding="utf-8")
+    assert estilo_modo(tmp_path / "estilo.yaml") == "animado"
+    assert "uso modo animado" in capsys.readouterr().err
+
+
+def test_cine_parse_reads_toma_loop_and_hook() -> None:
+    ep = parse(cine_script())
+    assert ep.modo == "cine" and ep.hook_pattern == "paradoja"
+    assert ep.scenes[0].toma == "3d servidor" and ep.scenes[1].loop.startswith("vuelve")
+    rep = check(ep, is_smoke_test=True, target=(1, 99), modo=MODOS["cine"])
+    assert rep.warnings == [] and rep.blocking == []
+
+
+def test_cine_warns_on_long_voz_bad_toma_missing_loop_and_unknown_hook() -> None:
+    ep = parse(cine_script(last_loop=False, toma="drone", hook="inventado"))
+    ep.scenes[0].voz = " ".join(["palabra"] * 17)
+    w = check(ep, target=(1, 99), modo=MODOS["cine"]).warnings
+    assert any("17 words (> 16, modo cine)" in x for x in w)
+    assert any("TOMA 'drone'" in x for x in w)
+    assert any("LOOP:" in x and "docs/ganchos.md" in x for x in w)
+    assert any("hook_pattern 'inventado'" in x for x in w)
+
+
+def test_animado_ignores_toma_and_loop_rules() -> None:
+    ep = parse(cine_script(last_loop=False, toma="drone"))
+    ep.scenes[0].voz = " ".join(["palabra"] * 17)  # fine under animado's 20
+    assert check(ep, target=(1, 99)).warnings == []
+
+
+def test_unknown_modo_in_front_matter_fails() -> None:
+    with pytest.raises(ValueError, match="modo desconocido"):
+        parse("---\nid: '001'\nslug: x\ntitulo: T\nmodo: documental\n---\n")
+
+
+def test_cli_reports_unknown_modo_as_blocking_json(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from tools import script_parse
+
+    script = tmp_path / "001-x.md"
+    script.write_text("---\nid: '001'\nslug: x\ntitulo: T\nmodo: cinema\n---\n", encoding="utf-8")
+    assert script_parse.main([str(script), "--out", str(tmp_path / "ep")]) == 1
+    report = json.loads(capsys.readouterr().out)
+    assert len(report["blocking"]) == 1 and "modo desconocido" in report["blocking"][0]
+    assert not (tmp_path / "ep" / "script.json").exists()
+
+
+GOLDEN_WORDS = [
+    ("La", 0.0, 0.12),
+    ("inteligencia", 0.12, 0.6),
+    ("artificial", 0.6, 1.0),
+    ("no", 1.0, 1.1),
+    ("piensa,", 1.1, 1.5),
+    ("predice", 1.6, 2.0),
+    ("la", 2.0, 2.1),
+    ("siguiente", 2.1, 2.5),
+    ("palabra", 2.5, 2.9),
+    ("con", 3.4, 3.5),  # pause before
+    ("mucha", 3.5, 3.7),
+    ("práctica.", 3.7, 4.2),
+]
+
+
+def test_animado_captions_match_golden() -> None:
+    out = render_html(group_words(words(GOLDEN_WORDS)), 10.0)
+    assert out == (GOLDEN / "captions_animado.html").read_text(encoding="utf-8")
+
+
+def test_cine_caption_limits_are_narrower() -> None:
+    c = MODOS["cine"]
+    gs = group_words(words(GOLDEN_WORDS), c.caption_max_words, c.caption_max_chars)
+    assert all(sum(len(w.text) + 1 for w in g.words) <= c.caption_max_chars + 1 for g in gs)
+    first = [w.text for w in gs[0].words]
+    assert first == ["La", "inteligencia"]  # animado fits "La inteligencia artificial" (26 chars)
+    assert [w.text for w in group_words(words(GOLDEN_WORDS))[0].words][:3] == [
+        "La",
+        "inteligencia",
+        "artificial",
+    ]
+
+
+def test_captions_cli_reads_modo_from_script_json(tmp_path: Path) -> None:
+    from tools import captions
+
+    meta = {
+        "voices": [{"id": "s01", "words": [{"text": t, "start": s, "end": e} for t, s, e in GOLDEN_WORDS]}]
+    }
+    (tmp_path / "audio_meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    (tmp_path / "schedule.json").write_text('{"s01": 0.0}', encoding="utf-8")
+    args = ["--project", str(tmp_path), "--schedule", str(tmp_path / "schedule.json"), "--total", "10"]
+    captions.main(args)
+    animado = json.loads((tmp_path / "captions.json").read_text(encoding="utf-8"))
+    (tmp_path / "script.json").write_text('{"modo": "cine"}', encoding="utf-8")
+    captions.main(args)
+    cine = json.loads((tmp_path / "captions.json").read_text(encoding="utf-8"))
+    assert animado == [g.model_dump() for g in group_words(words(GOLDEN_WORDS))]
+    assert max(sum(len(w["text"]) + 1 for w in g["words"]) for g in cine) <= 23

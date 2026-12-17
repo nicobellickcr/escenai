@@ -1,0 +1,41 @@
+{
+ "id": "000",
+ "slug": "plantilla",
+ "titulo": "¿Qué es un token?",
+ "nivel": 1,
+ "episodio_siguiente": "La ventana de contexto",
+ "scenes": [
+  {
+   "n": 1,
+   "id": "s01",
+   "title": "Gancho",
+   "voz": "La IA no lee palabras. Lee pedacitos de palabras, y eso cambia todo.",
+   "visual": "La frase \"La IA no lee palabras\" aparece y se rompe en bloques de colores que se separan.",
+   "pantalla": "No lee palabras"
+  },
+  {
+   "n": 2,
+   "id": "s02",
+   "title": "La idea en simple",
+   "voz": "Esos pedacitos se llaman tokens. Son como las fichas de Lego con las que arma todo lo que entiende.",
+   "visual": "Bloques tipo Lego etiquetados \"to\", \"ken\", \"s\" encajan formando la palabra \"tokens\".",
+   "pantalla": "Tokens = fichas"
+  },
+  {
+   "n": 3,
+   "id": "s03",
+   "title": "Por dentro",
+   "voz": "Cada token se convierte en un número. Para el modelo, tu mensaje es una fila de números.",
+   "visual": "Cada bloque se voltea y muestra un número; la frase entera queda como una fila de números brillando.",
+   "pantalla": ""
+  },
+  {
+   "n": 4,
+   "id": "s04",
+   "title": "Cierre",
+   "voz": "Por eso la IA cobra y piensa en tokens. En el próximo nivel: la ventana de contexto.",
+   "visual": "La fila de números entra en una ventana rectangular que se llena; aparece el título del próximo episodio.",
+   "pantalla": "Próximo: contexto"
+  }
+ ]
+}

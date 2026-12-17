@@ -1,7 +1,18 @@
 import numpy as np
 import pytest
 
-from tools.qa_render import blank_seams, build_timeline, dead_air, series_checks
+from tools.modos import MODOS
+from tools.qa_render import (
+    HOOK_MIN_CHANGE,
+    LOOP_MAX_DIFF,
+    blank_seams,
+    build_timeline,
+    dead_air,
+    frame_diff,
+    hook_check,
+    loop_check,
+    series_checks,
+)
 from tools.sfx import SR, Cue, CueSheet, Placed, lint, place, resolve
 
 # --- qa_render ---------------------------------------------------------------
@@ -38,6 +49,56 @@ def test_series_checks_fail_on_blank_seam() -> None:
     report = {"picture": {"flat": [{"from": 8.9, "to": 8.93}], "frozen": []}}
     checks = series_checks(report, {"s01": 0.0, "s03": 8.9})
     assert [(c.check, c.level) for c in checks] == [("blank seam", "FAIL"), ("dead air", "PASS")]
+
+
+def test_animado_series_checks_are_unchanged() -> None:
+    """Golden: the exact pre-cine output for a report with one dead-air stretch."""
+    report = {"picture": {"flat": [], "frozen": [{"from": 50.0, "to": 53.0, "secs": 3.0}]}}
+    checks = series_checks(report, {"s01": 0.0, "s02": 8.9})
+    assert [c.model_dump() for c in checks] == [
+        {"level": "PASS", "check": "blank seam", "detail": "1 scene changes, none empty"},
+        {"level": "FAIL", "check": "dead air", "detail": "frozen > 2.5 s at ['50.00-53.00 s']"},
+    ]
+    assert checks == series_checks(report, {"s01": 0.0, "s02": 8.9}, MODOS["animado"])
+
+
+def test_cine_skips_blank_seam_and_uses_two_seconds() -> None:
+    report = {
+        "picture": {"flat": [{"from": 8.9, "to": 8.93}], "frozen": [{"from": 50.0, "to": 52.2, "secs": 2.2}]}
+    }
+    checks = series_checks(report, {"s01": 0.0, "s03": 8.9}, MODOS["cine"])
+    assert [(c.check, c.level) for c in checks] == [("blank seam", "INFO"), ("dead air", "FAIL")]
+    assert "2.0 s" in checks[1].detail
+    assert series_checks(report, {"s01": 0.0, "s03": 8.9})[1].level == "PASS"  # 2.2 s is fine in animado
+
+
+def _gray(value: int) -> np.ndarray:
+    return np.full((128, 72), value, dtype=np.uint8)
+
+
+def test_frame_diff_is_normalised_and_rejects_mismatched_shapes() -> None:
+    assert frame_diff(_gray(0), _gray(255)) == pytest.approx(1.0)
+    assert frame_diff(_gray(10), _gray(10)) == 0.0
+    with pytest.raises(ValueError):
+        frame_diff(_gray(0), np.zeros((10, 10), dtype=np.uint8))
+
+
+def test_hook_check_fails_a_static_cover() -> None:
+    assert hook_check(_gray(40), _gray(41)).level == "FAIL"
+    moved = _gray(40)
+    moved[:64] = 200  # the top half lit up within the first second
+    c = hook_check(_gray(40), moved)
+    assert c.level == "PASS" and frame_diff(_gray(40), moved) > HOOK_MIN_CHANGE
+    assert "docs/ganchos.md" in hook_check(_gray(40), _gray(40)).detail
+
+
+def test_loop_check_fails_in_cine_and_is_info_in_animado() -> None:
+    first, last = _gray(30), _gray(200)
+    assert frame_diff(first, last) > LOOP_MAX_DIFF
+    assert loop_check(first, last, MODOS["cine"]).level == "FAIL"
+    assert loop_check(first, last, MODOS["animado"]).level == "INFO"
+    assert loop_check(first, _gray(32), MODOS["cine"]).level == "PASS"
+    assert "templates/cine/README.md" in loop_check(first, last, MODOS["cine"]).detail
 
 
 # --- sfx ---------------------------------------------------------------------
