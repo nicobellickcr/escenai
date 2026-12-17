@@ -1,7 +1,7 @@
 # Tu identidad visual. Cambia esto (o escribe /mi-estilo y Claude te ayuda), luego:
 #   python -m tools.estilo check   → valida y avisa si algo se lee mal
 #   python -m tools.estilo fonts   → descarga tus fuentes
-# Fondos: minimal · espacio · pizarra · pizarra-blanca · cuaderno · papel · neon · cuadricula
+# Fondos: minimal · espacio · pizarra · pizarra-blanca · cuaderno · papel · neon · cuadricula · noche
 # Si no pones paleta o fuentes, se usan las del fondo elegido.
 
 nombre: "Mi serie"
@@ -9,6 +9,7 @@ fondo: minimal
 vibra: "claro, cercano y moderno"
 energia: media          # calmada | media | alta
 confirmado: false       # /mi-estilo lo pone en true cuando apruebas tu muestra
+# modo: animado         # animado | cine (ver docs/cine.md). Sin esta línea = animado
 
 # paleta:               # opcional: tus colores de marca (hex)
 #   fondo: "#0f1115"

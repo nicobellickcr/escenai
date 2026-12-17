@@ -26,6 +26,9 @@
 - Datos correctos. Si algo puede haber cambiado, no lo pongas o márcalo [VERIFICAR].
 - <Tus reglas: palabras que no usas, temas que no tocas, etc.>
 
+## Ganchos e historia
+Antes de escribir, lee `docs/ganchos.md`: las 7 reglas del gancho, los patrones (`hook_pattern:` en el guion) y el **arco de historia** (gancho → pregunta → viaje con fallo y arreglo → revelación → checklist con nombre → tu línea → loop/CTA). El arco manda sobre el orden de abajo; las partes siguen existiendo dentro de él.
+
 ## Estructura de cada episodio
 1. **Gancho** (primeros 2–3 s): afirmación sorprendente o pregunta que pica. Nada de "hola, bienvenidos".
 2. **Promesa**: qué vas a entender al final.
@@ -40,6 +43,7 @@
 ## Formato del guion
 - Archivo `scripts/NNN-slug.md` (ver `scripts/_TEMPLATE.md`). `/guion` lo escribe contigo.
 - Cada escena: `VOZ:` máx. 20 palabras · `VISUAL:` qué se ve y cómo se anima · `PANTALLA:` opcional (≤ 6 palabras).
+- En `modo: cine` (ver `docs/cine.md`): `VOZ:` máx. 16 palabras, escenas cortas, `TOMA:` en cada escena y `LOOP:` en la última.
 - Largo total según `series/serie.yaml → formato`.
 
 ## Temario
@@ -50,3 +54,4 @@
 
 ## Recursos visuales que se repiten (tu sello)
 <2–3 objetos o personajes que vuelven en cada episodio. Ej.: un celular con el chat del prospecto, un marcador de citas agendadas, un personaje "el prospecto frío".>
+- Personaje guía (opcional): <nombre, personalidad en una línea y archivo SVG/PNG tuyo, o "ninguno">. Aparece solo en los puntos de giro (el fallo, la revelación, tu línea, el CTA), no en todas las escenas.

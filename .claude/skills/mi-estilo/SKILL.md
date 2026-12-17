@@ -15,13 +15,16 @@ Ask together:
 2. ¿Qué sensación quieres? (ej.: profe paciente · noticiero rápido · cuaderno de estudio · tech futurista · artesanal y cálido)
 3. ¿Tienes colores o logo de marca? (hex, or attach/describe the logo; if a logo image is in the folder, read it and pull 2 colours)
 4. ¿Subtítulos con palabra en color, o caja de color estilo TikTok? ¿Mayúsculas?
+5. ¿Modo animado (escenas animadas, el de siempre) o modo cine (tomas reales, cámara 3D, final en loop; ver `docs/cine.md`)?
+6. ¿Tienes un personaje guía propio (SVG/PNG)? Es opcional; nunca uno de otro creador o marca.
 Show the background menu from `<py> -m tools.estilo presets` (one line each).
 
 ## 2. Propose 2–3 options
-For each: fondo + paleta (6 hex) + fuentes (titulos/cuerpo from the catalog) + subtítulos + energía, in one compact line each, and why it fits them. Recommend one. Make it clearly different from the defaults when they gave brand colours.
+For each: modo + fondo + paleta (6 hex) + fuentes (titulos/cuerpo from the catalog) + subtítulos + energía, in one compact line each, and why it fits them. Recommend one. Make it clearly different from the defaults when they gave brand colours.
+- **Modo cine:** `fondo: noche` is the starting point; their own colours still win (`acento` becomes the warm accent `--cn-calido`, `acento_2` the cool one `--cn-frio`, so pick them to read as "personas / el punto" vs "técnico / datos"). Mention the free Pixabay key for B-roll (pasted in `.env`, never in chat) and that paid AI footage stays off unless they set caps.
 
 ## 3. Write, check, preview
-- Write their pick into `series/estilo.yaml` (keep the comment header).
+- Write their pick into `series/estilo.yaml` (keep the comment header). Write `modo: cine` only when they chose cine (no `modo:` line = animado). If they have a personaje guía, note its file path in `series/BIBLE.md` → "Recursos visuales".
 - `<py> -m tools.estilo check` → fix every `avisos` item (contrast) by adjusting the colour, and tell them in one line.
 - `<py> -m tools.estilo fonts` (downloads missing fonts).
 - `<py> -m tools.estilo muestra` → open `output/_estilo/muestra.html` (Mac: `open`, Windows: `start`) and also take a screenshot if you can; ask: "¿Así? ¿O cambio algo (color, fuente, fondo, subtítulos)?"
@@ -34,4 +37,4 @@ Then: "¿Seguimos con tu primer guion (paso 4)?" → on yes, follow `.claude/ski
 ## Rules
 - Readability first: the check's contrast warnings are not optional.
 - Max 2 accents (acento, acento_2); `error` only for myths/wrong.
-- Never copy another creator's exact look; if they say "igual al de Nick", offer something inspired but their own.
+- Never copy another creator's exact look; if they ask for "igual al de [otro creador]", offer something inspired but their own.

@@ -6,6 +6,9 @@ Short and honest. Dates are not promises.
 - `/make-video scripts/NNN-slug.md` → 9:16 animated explainer in your cloned voice.
 - Typed tools: script check, ElevenLabs TTS (cache, char log, spend cap), captions, SFX bed, finalize (two-pass loudness), QA gate.
 - Independent critic subagent; two human approvals (voice, final).
+- Hook and story rules for every episode (`docs/ganchos.md`).
+- **Modo cine** (`modo: cine`): cinematic story mode with a continuous 3D camera, numbered callouts, counters and a loop ending, in the creator's own palette (`docs/cine.md`).
+- **B-roll** (`tools/broll.py`): free stock (Pixabay, Pexels) and your own clips, graded and logged with licence; paid AI generation (Runway) off by default, capped and approved per shot.
 
 ## v0.x — talking-head mode
 Bring your own recorded talking-head video; the transcript becomes the script and animated B-roll is inserted.

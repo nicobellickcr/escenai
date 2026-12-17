@@ -26,12 +26,13 @@ The model decides, code executes. Small idempotent steps. The creator approves t
 1. **The script is law.** Narration = the script's `VOZ:` lines verbatim (pronunciation substitutions only, see rule 3). Change words only with the creator's yes.
 2. **The creator's cloned voice only.** Narration comes only from `tools/tts_elevenlabs.py`, with the voice ID from `.env` and the model from `config.yaml`. Never fall back to a stock voice, a HeyGen voice, Kokoro or any other provider without asking. If the TTS step tries another provider, stop.
 3. **Pronunciation layer.** Apply `series/pronunciation.yaml` to the text sent to TTS only. Captions and on-screen text keep the correct spelling (Claude, LLM, API).
-4. **Every visual explains.** Each scene shows the idea being said: diagram, step-by-step build, metaphor, comparison, data. No decorative filler, no generic stock-looking AI art. One idea per frame.
-5. **The creator's look is fixed per series** (`series/estilo.yaml` → CSS variables; rules in `series/design.md`): same palette, fonts, background and motion every episode, so the series is recognizable. Never hand-pick colours or fonts in a scene. Variety comes from *what* is visualized.
+4. **Every visual explains.** Each scene shows the idea being said: diagram, step-by-step build, metaphor, comparison, data, or (`modo: cine`) licensed realistic B-roll that shows exactly what the line says. No decorative filler, no generic stock-looking AI art. One idea per frame.
+5. **The creator's look is fixed per series and per modo** (`series/estilo.yaml` → CSS variables, plus `modo: animado | cine`; a script's front matter `modo:` overrides it; registry `tools/modos.py`). Rules: **animado** → `series/design.md`; **cine** → `templates/cine/README.md` + `docs/cine.md`. Same palette, fonts, background and motion every episode of a modo, so the series is recognizable. Never hand-pick colours or fonts in a scene. Variety comes from *what* is visualized.
 6. **Authentic, not template slop.** Each episode has an original angle, a concrete example and one line of the creator's own perspective from the script. Platforms demote generic, repetitive, template-based content. Vary scene types and compositions across episodes.
 7. **Protect the creator's private work.** Teach concepts in general. Never show or narrate internals of the creator's products, prompts, workflow specifics, suppliers, partners or keys. No income claims. Flag anything close in the notes.
 8. **Spend is logged and capped.** ElevenLabs characters per video are logged; cap in `config.yaml`. Regenerate only the scenes that changed, never the whole narration for one fix.
 9. **`series/LEARNINGS.md` overrides defaults.** Read it at the start of every run.
+10. **Ganchos e historia primero** (`docs/ganchos.md`, both modos): the strongest line and best motion in 0–3 s, the payoff visible by 7 s, a story with a fail and a fix, a named takeaway usable today, a participation CTA (funnel CTAs go in the caption or pinned comment).
 
 ## Folders
 
@@ -39,11 +40,12 @@ The model decides, code executes. Small idempotent steps. The creator approves t
 - `videos/NNN-slug/` — HyperFrames project per episode (generated, gitignored media)
 - `output/NNN-slug/` — `final_vN.mp4` (1080×1920), `post.md` (caption, hashtags, cover frame, pinned comment), `notes.md`, `cover_frames/`
 - `series/` — bible, design system, pronunciation, learnings (taste; the creator edits these)
-- `templates/` — `shell.html` (episode `<head>`: fonts, tokens, themes) and `fx.js` (motion helpers)
-- `tools/` — typed Python steps (script check, TTS, captions, SFX, finalize, QA gate)
+- `templates/` — `shell.html` (episode `<head>`: fonts, tokens, themes) and `fx.js` (motion helpers); `templates/cine/` = the modo cine shell, helpers and recipes (engine-owned: never edit it per episode)
+- `docs/` — engine guides every creator receives with `/actualizar`: `ganchos.md` (hooks + story), `cine.md` (modo cine for the creator), `adr/` (decisions)
+- `tools/` — typed Python steps (script check, TTS, captions, SFX, finalize, QA gate, `estilo` look, `modos` registry, `broll` footage with licence log and spend caps)
 - `longform/` — experimental talking-head mode (paper edit, A-roll, B-roll slots); see `docs/ROADMAP.md`
 - `config.yaml` — machinery: TTS model, voice settings, caps, render settings
-- `.env` — `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` (the creator fills it; never print, log or commit)
+- `.env` — `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, optional `PIXABAY_API_KEY` / `PEXELS_API_KEY` / `RUNWAY_API_KEY` / `HF_TOKEN` for modo cine (the creator fills it; never print, log or commit, never ask them to paste keys in chat)
 
 ## Run = `/make-video scripts/NNN-slug.md`
 

@@ -45,6 +45,10 @@ Type **`/mi-estilo`**: Claude asks what you teach and the feel you want, then se
 
 ![Escenai backgrounds](docs/estilos.png)
 
+## Cinema mode (new)
+
+Want your video to feel like a short film? Set **`modo: cine`** (for the whole series in `series/estilo.yaml`, or in one script's front matter; `/mi-estilo` does it for you): real or photoreal B-roll with its licence logged, 3D objects with a continuous camera, numbered callouts, counters and a loop ending, all in **your** colours. Free stock via a Pixabay key; paid AI footage stays off until you set caps and say yes per shot. Guide (Spanish): [docs/cine.md](docs/cine.md). Hook and story rules for both modes: [docs/ganchos.md](docs/ganchos.md).
+
 ## How an episode works
 
 1. **Write the script** in the format of `scripts/_TEMPLATE.md` (full example: `scripts/001-que-es-un-llm.md`). Easiest: a claude.ai project with `series/PROJECT_INSTRUCTIONS.md` as instructions and `series/BIBLE.md` + `scripts/_TEMPLATE.md` as knowledge. One chat = one episode.
@@ -72,6 +76,7 @@ Type **`/mi-estilo`**: Claude asks what you teach and the feel you want, then se
 | Want to change | Edit |
 |---|---|
 | Background, colours, fonts, captions | `series/estilo.yaml` (or `/mi-estilo`) |
+| Mode (animated or cinema) | `series/estilo.yaml → modo` (or `modo:` in one script) |
 | Motion and layout rules | `series/design.md` |
 | A word the voice mispronounces | `series/pronunciation.yaml` |
 | Tone, structure, curriculum | `series/BIBLE.md` |

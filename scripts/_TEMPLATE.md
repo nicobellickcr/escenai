@@ -6,9 +6,15 @@ nivel: 1
 episodio_anterior: ""
 episodio_siguiente: "La ventana de contexto"
 duracion_objetivo: "0:30"
+# hook_pattern: mito     # opcional (docs/ganchos.md): antes_despues | paradoja | que_pasa_cuando | tu_problema | mito | secreto_a_la_vista | reto | escala
+# modo: cine             # opcional: solo si este guion va en cine y tu serie no (series/estilo.yaml). Sin modo = el de tu serie
 ---
 
-<!-- Mini guion de prueba (smoke test). Un episodio real tiene 18–26 escenas y 300–380 palabras. -->
+<!-- Mini guion de prueba (smoke test). Un episodio real tiene 18–26 escenas y 300–380 palabras.
+     Campos por escena: VOZ (obligatorio), VISUAL (obligatorio), PANTALLA (opcional, ≤ 6 palabras).
+     En modo cine (docs/cine.md) la VOZ tiene máximo 16 palabras y se agregan:
+       TOMA (en cada escena; qué tipo de plano es: broll | 3d | anim | personaje | mix)
+       LOOP (solo en la última escena; cómo empalma con la escena 1). -->
 
 ## Escena 1 — Gancho
 VOZ: La IA no lee palabras. Lee pedacitos de palabras, y eso cambia todo.

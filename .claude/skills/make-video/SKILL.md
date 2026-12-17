@@ -5,8 +5,10 @@ description: Turn an approved Spanish script (scripts/NNN-slug.md) into a finish
 
 # /make-video <scripts/NNN-slug.md>
 
-Read first: `CLAUDE.md`, `series/LEARNINGS.md`, `series/design.md`, `series/estilo.md` (the creator's look), `series/BIBLE.md` (format section), `config.yaml`, and the installed `hyperframes` skill (install: README → Setup) (`SKILL.md`, `references/types/explainer.md`, `references/types/vertical.md`, `references/motion.md`, `references/captions.md`).
+Read first: `CLAUDE.md`, `series/LEARNINGS.md`, `docs/ganchos.md` (hook + story rules, both modos), `series/design.md`, `series/estilo.md` (the creator's look), `series/BIBLE.md` (format section), `config.yaml`, and the installed `hyperframes` skill (install: README → Setup) (`SKILL.md`, `references/types/explainer.md`, `references/types/vertical.md`, `references/motion.md`, `references/captions.md`).
 Task list: one task per stage below.
+
+**Modo first.** `MODO` = the script's front matter `modo:`, else `modo:` in `series/estilo.yaml`, else `animado` (registry: `tools/modos.py`). **animado** = every step exactly as written. **cine** = also read `docs/cine.md` and `templates/cine/README.md` (shell, helpers, recipes, motion rules), and follow the **cine** branches below.
 
 Conventions
 - `EP` = `NNN-slug` (from front matter). Project = `videos/EP/`. `PY` = the project Python: `.venv/bin/python` on Mac/Linux, `.venv/Scripts/python.exe` on Windows (below written as `.venv/bin/python`: swap on Windows).
@@ -16,12 +18,14 @@ Conventions
 
 ## 0. Scaffold (first: `init` refuses a non-empty folder)
 `HF init videos/EP --skip-skills` (run from the repo root), then copy `assets/fonts/*` into `videos/EP/assets/fonts/` and the `<head>` (fonts, `:root` vars, themes) + 1080×1920 `#root` shell from `templates/shell.html`. Then `.venv/bin/python -m tools.estilo check` (fix contrast warnings with the creator) and `.venv/bin/python -m tools.estilo apply --project videos/EP` (injects the creator's palette, fonts, background and caption style; copies the fonts). No `series/estilo.yaml` yet → suggest `/mi-estilo` first. Copy `templates/fx.js` → `videos/EP/assets/fx.js` (motion helpers incl. the seam-safe `enter`/`exit`).
+- **cine:** instead of `templates/shell.html`, take the `<head>` and the `#root` shell from `templates/cine/index.html`, and copy into `compositions/` only the recipes this episode needs (`templates/cine/README.md` lists them: the hook recipe becomes `s01.html`, the CTA recipe the last scene). Then `.venv/bin/python -m tools.estilo apply --project videos/EP --modo cine` (injects the creator's tokens plus the `--cn-*` aliases and copies `cine.js`, `cine3d.js`, `vendor/` and, if absent, `shot_hook.js` into `videos/EP/assets/`). Never edit `templates/cine/` for one episode: per-episode changes live in `videos/EP/`. The optional `.cn-guia` slot holds the creator's own personaje guía (SVG/PNG from their files) or is deleted when they have none. In the CTA recipe, fill `handle` from `series/serie.yaml` `oferta.cta_pantalla` (the voice says `cta_hablado`, never the @) and paste the hook's exact title into `#cta-hook-title` (the loop seam). The shell's captions host points at `compositions/captions.html`: generate it (§4 Captions) before any preview or `HF check`.
 
 ## 1. Check the script (don't build on a broken script)
 ```
 .venv/bin/python -m tools.script_parse scripts/EP.md --out videos/EP
 ```
-Writes `script.json` + `lines.json`, prints the report. `blocking` or `warnings` (VOZ > 20 words, total outside 300–380, missing VISUAL, moat risk you spot) → list them and **ask the creator** whether to fix the script or proceed. Don't silently rewrite.
+Writes `script.json` (with `modo` when it isn't animado) + `lines.json`, prints the report. `blocking` or `warnings` (VOZ over the modo's limit: animado 20, cine 16 words; total outside the `series/serie.yaml` target; missing VISUAL; cine: an unknown `TOMA:` or no `LOOP:` in the last scene; moat risk you spot) → list them and **ask the creator** whether to fix the script or proceed. Don't silently rewrite.
+- **Hook check** (`docs/ganchos.md` → "Chequeo del gancho"): read s01–s02 aloud; name the `hook_pattern`, the paradox or before/after, and when the payoff lands (≤ 7 s). Weak → tell the creator in Spanish before any voice is spent.
 
 ## 2. Voice (the creator's ElevenLabs clone)
 ```
@@ -39,13 +43,22 @@ Writes `script.json` + `lines.json`, prints the report. `blocking` or `warnings`
 - Scene timing: each scene's slot = its voice duration + 0.35 s breath (first scene starts at 0). Write `videos/EP/schedule.json` `{"s01": 0.0, ...}` and the total.
 - Write `videos/EP/section_plan.md`: per scene the VOZ line, the VISUAL brief, the *shape of information* (explainer.md: myth turned over, number that lands, steps, before/after, one-of-many, network…), the device, what appears on which spoken word (use the word timestamps), on-screen text (≤ ~8 words, from PANTALLA when given), and the **sound** (which reveal gets an effect, or none). Vary shapes across scenes; one idea per frame; no scene type repeated back to back.
 - Visual brief is a brief, not a cage: make it better if you can, but it must show the same idea.
+- **cine:** also write each scene's `TOMA` (broll | 3d | anim | personaje | mix) and, for broll/mix, what must be visible for the line to be true. Map the 7-beat arc of `docs/ganchos.md` onto the scenes.
+
+## 3b. B-roll (cine only; skip in animado)
+- Per `broll`/`mix` shot: `.venv/bin/python -m tools.broll search --project videos/EP --query "<concrete English query>"` (the stock source is picked from the keys in `.env`: Pixabay, else Pexels) → **look at** `videos/EP/broll/_candidates/<slug>_sheet.jpg`, pick the clip that shows the line (not a vibe), then `tools.broll get --project videos/EP --candidates <slug>.json --pick N --name sNN_<what> --start <s> --dur <slot>` → `assets/broll/sNN_<what>.mp4` (graded, 9:16, logged with licence in `videos/EP/broll_log.jsonl`). Run `.venv/bin/python -m tools.broll --help` for the exact flags.
+- The creator's own clips: `--source local --folder <their folder>`.
+- A hero shot stock can't give: `tools.broll gen` (Runway, paid). Paid generation is OFF until the creator sets `broll:` caps in `config.yaml`. **Ask the creator per shot, in Spanish, with the cost**, and only then pass `--approved`. Caps are enforced in code; never raise them yourself.
+- Photoreal stills (optional, `docs/cine.md`): only if the creator already set up Z-Image-Turbo; note them in notes.md as AI imagery.
+- No stock key → build that shot as `3d`/`anim` instead, note it in notes.md, and tell the creator how to add a free Pixabay key in `.env` (never in chat).
 
 ## 4. Build
 - One sub-composition per scene in `compositions/sNN.html` (contract in the hyperframes skill; ids prefixed `sNN-`), hosts on track 1 at the schedule offsets. Voice: one `<audio id="vo-sNN" src="assets/voice/sNN.wav" data-start=… data-duration=<voice duration_s> data-volume="1">` per scene on its own track (without `data-duration` the clip is treated as running to the end → overlap warnings).
 - **Seams (without this, every cut blinks 1–2 empty frames):** each scene's first element uses `FX.enter(tl, sel)` (visible on frame 0, settles in); the stage leaves with `FX.exit(tl, "#sNN-stage", <scene slot>)`, never `FX.out` on the whole stage. `tools.qa_render` fails any empty seam.
 - GSAP can't tween colours written as `rgba(var(--accent-rgb), …)`: fade an overlay element's opacity instead.
 - Reveal each part when the voice names it (word timestamps), across the back half of the scene. Motion per design.md, at the energy in estilo.md; scene stages are transparent (the series background lives in `#bg`), colours and fonts only via the CSS variables: springy pop-ins, flowing signal dots, rolling numbers, push-in ≤ 5 %, cuts or ≤ 300 ms wipes. Frame 0 = the hook line on screen (it's the Reels cover).
-- Captions: `.venv/bin/python -m tools.captions --project videos/EP --schedule videos/EP/schedule.json --total <s>` (add `--quiet START,END` while an on-screen title says the same words, e.g. the end card) → `compositions/captions.html`, mounted on a host with `data-track-kind="captions"` over the whole episode. Never hand-edit it.
+- **cine motion** (details and helper API: `templates/cine/README.md`): one continuous camera journey (`cine3d.js`, seekable: frames are a pure function of scene time), match cuts, numbered callouts, counters that roll on their spoken word, a visual change every 1–2 s, footage with a scrim behind any text, the personaje guía (if any) only at turning points, the hook's motion starting before 1 s, and the last 0.5 s returning to the frame-0 shot (loop).
+- Captions: `.venv/bin/python -m tools.captions --project videos/EP --schedule videos/EP/schedule.json --total <s>` (add `--quiet START,END` while an on-screen title says the same words, e.g. the end card) → `compositions/captions.html` (the modo is read from the episode automatically: cine uses shorter groups), mounted on a host with `data-track-kind="captions"` over the whole episode. Never hand-edit it.
 - `HF check --safe-zone reels` → fix every error, weigh every warning.
 
 ## 5. Music + sound effects
@@ -62,7 +75,7 @@ Spawn `video-critic` with the script, `section_plan.md` and `videos/EP/stills/`.
 ## 8. Render + verify
 - `HF render --quality delivery -o renders/render.mp4` (time it).
 - `.venv/bin/python -m tools.finalize videos/EP/renders/render.mp4 output/EP/` → two-pass loudnorm (config targets), video copied, `final_vN.mp4` (next free N), and verifies 1080×1920, 30 fps, A/V within 0.05 s, −14 ± 1 LUFS. Exit 1 = fix before reporting.
-- **QA gate** (video-director `qa_video.py` + our series rules), run on the FINALIZED file (loudness is only right after finalize): `.venv/bin/python -m tools.qa_render output/EP/final_vN.mp4 --project videos/EP` → `videos/EP/qa/`. Exit 1 (blank seam, dead air > 2.5 s, loudness/true peak, frame 0 flat, single-frame flash) = fix and re-render, or explain it in notes.md when it is a designed hit (e.g. a stamp shake). Weigh every WARN (pops, frozen stretches: designed hold or dead air?). **Look at** `qa/hook_sheet.jpg` (0–3 s, sound off: can a stranger say what this is?) and `qa/phone_sheet.jpg` (360 px: still readable?).
+- **QA gate** (video-director `qa_video.py` + our series rules), run on the FINALIZED file (loudness is only right after finalize): `.venv/bin/python -m tools.qa_render output/EP/final_vN.mp4 --project videos/EP` → `videos/EP/qa/`. The modo is read from `videos/EP/script.json`. Exit 1 (blank seam [animado], dead air over the modo's limit [animado 2.5 s, cine 2.0 s], static cover [cine: hook motion], loop seam [cine: last frame ≠ frame 0], loudness/true peak, frame 0 flat, single-frame flash) = fix and re-render, or explain it in notes.md when it is a designed hit (e.g. a stamp shake). Weigh every WARN (pops, frozen stretches: designed hold or dead air?). **Look at** `qa/hook_sheet.jpg` (0–3 s, sound off: can a stranger say what this is?) and `qa/phone_sheet.jpg` (360 px: still readable?).
 - Duration 2:00–2:40: warn outside (smoke test exempt).
 - 6 candidate cover frames → `output/EP/cover_frames/` (frame 0 must be one).
 
@@ -77,8 +90,10 @@ Spawn `video-critic` with the script, `section_plan.md` and `videos/EP/stills/`.
 ## Portada sugerida (cover_frames/…)
 ## Comentario fijado
 ## Siguiente episodio sugerido
+## Etiqueta de IA
+<sí / no: sí cuando broll_log.jsonl tiene ai_generated: true o se usaron imágenes fotorrealistas hechas con IA → "Activa la etiqueta de información de IA al publicar en Instagram; revisa las reglas de cada plataforma.">
 ```
-`output/EP/notes.md`: QA gate result (FAIL/WARN fixed or explained), SFX cue count, chars billed (new vs cached, from tts_log.jsonl), render time and × realtime, loudness, critic notes, music status, anything the creator should check.
+`output/EP/notes.md`: modo + hook pattern, B-roll list with source and licence and any paid spend (from `broll_log.jsonl`; cine), QA gate result (FAIL/WARN fixed or explained), SFX cue count, chars billed (new vs cached, from tts_log.jsonl), render time and × realtime, loudness, critic notes, music status, anything the creator should check.
 
 ## 10. Report
 Table: episode | duration | version | loudness | chars billed | render time | path. Then: "Míralo y dime feedback o 'aprobado'."

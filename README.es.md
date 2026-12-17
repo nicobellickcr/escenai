@@ -45,6 +45,10 @@ Cada creador tiene su look: escribe **`/mi-estilo`** y Claude te pregunta qué e
 
 ![Fondos de Escenai](docs/estilos.png)
 
+## Modo cine (nuevo)
+
+¿Quieres que tu video se sienta como una película corta? Activa **`modo: cine`** (para toda la serie en `series/estilo.yaml`, o en el front matter de un guion; `/mi-estilo` lo hace por ti): B-roll real o fotorrealista con su licencia registrada, objetos 3D con una cámara que viaja, etiquetas numeradas, contadores y final en loop, todo con **tus** colores. Stock gratis con una clave de Pixabay; el video pago con IA queda apagado hasta que pongas topes y digas sí a cada toma. Guía: [docs/cine.md](docs/cine.md). Reglas de ganchos e historia para los dos modos: [docs/ganchos.md](docs/ganchos.md).
+
 ## Cómo sale un episodio
 
 1. **Escribe el guion** con el formato de `scripts/_TEMPLATE.md` (ejemplo completo: `scripts/001-que-es-un-llm.md`). Lo más fácil: un proyecto en claude.ai con `series/PROJECT_INSTRUCTIONS.md` como instrucciones y `series/BIBLE.md` + `scripts/_TEMPLATE.md` como conocimiento. Un chat = un episodio.
@@ -72,6 +76,7 @@ Cada creador tiene su look: escribe **`/mi-estilo`** y Claude te pregunta qué e
 | Quieres cambiar | Edita |
 |---|---|
 | Fondo, colores, fuentes, subtítulos | `series/estilo.yaml` (o `/mi-estilo`) |
+| Modo (animado o cine) | `series/estilo.yaml → modo` (o `modo:` en un guion) |
 | Reglas de movimiento y composición | `series/design.md` |
 | Una palabra que la voz pronuncia mal | `series/pronunciation.yaml` |
 | Tono, estructura, temario | `series/BIBLE.md` |

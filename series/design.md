@@ -2,6 +2,8 @@
 
 **The look (background, palette, fonts, captions, energy) is yours: `series/estilo.yaml`** (or `/mi-estilo`). `tools/estilo.py` turns it into CSS variables (`--bg --surface --ink --ink-2 --accent --accent-2 --error --font-display --font-body --font-mono`) and a brief for the builders in `series/estilo.md`. This file holds the rules that make any look work on video.
 
+**`modo: cine`?** These rules are for `modo: animado`. Cine follows `templates/cine/README.md` (engine-owned, updated with `/actualizar`) and the guide `docs/cine.md`; your palette and fonts from estilo.yaml still apply.
+
 ## Colour rules
 - Max 2 accents per frame: `--accent` (main highlight, active caption word, signal lines) and `--accent-2` (the "aha": numbers, data). `--error` only for myths/wrong.
 - Scene stages are transparent: the series background lives in `#bg`. Panels/cards use `--surface`.
