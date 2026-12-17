@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es" data-guide="off" data-grain="on">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <style>
+      /* Base tokens (fallback, modo cine). This MUST stay the first style block in the head: the creator's look
+         (series/estilo.yaml) is injected at the end of it by
+         `python -m tools.estilo apply --project videos/EP --modo cine` and overrides every value below.
+         The fallbacks let the shell render before apply. Scenes use ONLY these names (never a raw hex). */
+      :root {
+        --bg: #0b1324;
+        --surface: #18243d;
+        --ink: #f1f5fa;
+        --ink-2: #9aabc4;
+        --accent: #ffb547;
+        --accent-2: #7cc4ff;
+        --error: #ff5c7a;
+        --font-display: "Space Grotesk", system-ui, sans-serif;
+        --font-body: "Inter", system-ui, sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, monospace;
+        --cap-bottom: 700px;
+        /* cine aliases (tools.estilo emits them in modo cine; here they follow the standard vars).
+           Cool = technology, warm = people and the point. */
+        --cn-noche: #070b16; /* deepest: vignette edges, contact shadows, letterbox */
+        --cn-fondo: var(--bg); /* scene background */
+        --cn-superficie: var(--surface); /* light pool behind the hero, card surfaces */
+        --cn-texto: var(--ink); /* titles, numbers */
+        --cn-suave: var(--ink-2); /* secondary text, hairlines, leader lines */
+        --cn-frio: var(--accent-2); /* technology: glass edges, packets, counters, eyebrows */
+        --cn-calido: var(--accent); /* THE warm accent: one element per frame besides the caption word */
+        --cn-ok: #4fd18b; /* success / done only */
+      }
+      html, body { background: var(--cn-noche); }
+      /* the night: radial lift behind the subject + falloff to noche. It lives in THIS style block, before the
+         injection point, so the creator's `fondo` preset (`noche` is the recommended one for cine) overrides it. */
+      #bg { position: absolute; inset: 0;
+        background:
+          radial-gradient(70% 46% at 50% 54%, color-mix(in srgb, var(--cn-superficie) 95%, transparent) 0%, transparent 70%),
+          radial-gradient(120% 80% at 50% 50%, var(--cn-fondo) 0%, var(--cn-fondo) 45%, var(--cn-noche) 100%); }
+    </style>
+    <!-- ===== CINE vertical shell (9:16 Reels, 30 fps). /make-video paso 0 copies this whole <head> + the #root shell.
+         Rules: docs/cine.md (+ docs/ganchos.md). Helpers: assets/cine.js (2D, CINE.*), assets/cine3d.js (three.js, CINE3D.*).
+         Safe band: x 120-888, y 288-1248. Caption bottom edge y 1220. Debug guide: data-guide="on" on <html>.
+         Grain: data-grain="off" on <html> drops the static film grain (it never animates). ===== -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <script src="assets/vendor/three-r184.min.js"></script>
+    <style>
+      :root {
+        /* vertical type scale */
+        --v-title: 112px; /* hook / scene titles, 96-120 */
+        --v-ctitle: 96px; /* callout title */
+        --v-num: 190px; /* payoff number, 160-220 */
+        --v-stat: 92px; /* stat strip number (3 columns in 768 px) */
+        --v-sub: 38px; /* callout subtitle, 36-40, suave, <= 5 words */
+        --v-eyebrow: 32px; /* mono eyebrows / labels, 30-36, uppercase .12em */
+        --v-floor: 30px; /* nothing readable under this */
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden;
+        font-family: var(--font-display); color: var(--cn-texto); -webkit-font-smoothing: antialiased; }
+
+      /* static film grain over everything except captions (z below the caption host). Static = no flicker loops. */
+      #cn-grain { position: absolute; inset: 0; pointer-events: none; z-index: 40; opacity: .07; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"); }
+      html[data-grain="off"] #cn-grain { display: none; }
+      #cn-vig { position: absolute; inset: 0; pointer-events: none; z-index: 39;
+        background: radial-gradient(110% 70% at 50% 48%, transparent 55%, color-mix(in srgb, var(--cn-noche) 70%, transparent) 100%); }
+
+      /* ── shared scene vocabulary ── */
+      .cn-stage { position: absolute; inset: 0; }
+      .cn-at { position: absolute; width: max-content; } /* positioned wrapper: owns left/top; GSAP moves children */
+      .cn-gl { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; } /* three.js canvas */
+      .cn-svg { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; pointer-events: none; }
+      .cn-calido { color: var(--cn-calido); } /* the one warm word of the frame */
+      .cn-frio { color: var(--cn-frio); } /* "the answer" highlight (or --accent-2 at payoff size) */
+
+      /* hook title: the frame-0 cover. Shared by hook.html and the CTA's loop return, so both frames match */
+      .cn-hook-at { left: 120px; top: 318px; width: 768px; }
+      .cn-hook-title { font-weight: 800; font-size: 116px; line-height: .98; letter-spacing: -.03em; font-variation-settings: "opsz" 96;
+        color: var(--cn-texto); text-shadow: 0 6px 30px color-mix(in srgb, var(--cn-noche) 75%, transparent); }
+      /* scrims behind text over footage / 3D (gradient 0 -> 70 %) */
+      .cn-scrim-top { position: absolute; left: 0; top: 0; width: 1080px; height: 860px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--cn-noche) 78%, transparent) 0%,
+          color-mix(in srgb, var(--cn-fondo) 70%, transparent) 45%, transparent 100%); }
+      .cn-scrim-bottom { position: absolute; left: 0; bottom: 0; width: 1080px; height: 900px;
+        background: linear-gradient(0deg, color-mix(in srgb, var(--cn-noche) 80%, transparent) 0%,
+          color-mix(in srgb, var(--cn-fondo) 70%, transparent) 40%, transparent 100%); }
+
+      /* numbered callout (CINE.callout): eyebrow 0N / SECCIÓN, title, suave subtitle, leader line */
+      .cn-callout { position: absolute; left: 120px; top: 300px; width: 768px; }
+      .cn-eyebrow { display: inline-block; font-family: var(--font-mono); font-weight: 700; font-size: var(--v-eyebrow);
+        letter-spacing: .12em; text-transform: uppercase; color: var(--cn-frio); line-height: 1; }
+      .cn-ctitle { display: block; margin-top: 18px; font-weight: 800; font-size: var(--v-ctitle); line-height: .98; letter-spacing: -.03em;
+        font-variation-settings: "opsz" 96; color: var(--cn-texto);
+        text-shadow: 0 4px 24px color-mix(in srgb, var(--cn-noche) 70%, transparent); }
+      .cn-csub { display: block; margin-top: 14px; font-weight: 500; font-size: var(--v-sub); line-height: 1.1; color: var(--cn-suave); }
+      .cn-leader-path { fill: none; stroke: var(--cn-suave); stroke-width: 2.5; stroke-linecap: round; }
+      .cn-leader-dot { fill: var(--cn-noche); stroke: var(--cn-frio); stroke-width: 4; }
+
+      /* stat strip (CINE.stat): up to 3 columns, mono label above, display number below, hairlines between */
+      .cn-stats { position: absolute; display: flex; width: 768px; }
+      .cn-stat { flex: 1; padding: 0 0 0 24px; border-left: 2px solid color-mix(in srgb, var(--cn-suave) 35%, transparent); }
+      .cn-stat:first-child { padding-left: 0; border-left: 0; }
+      .cn-stat-l { font-family: var(--font-mono); font-weight: 700; font-size: var(--v-eyebrow); letter-spacing: .12em;
+        text-transform: uppercase; color: var(--cn-frio); line-height: 1; }
+      .cn-stat-v { margin-top: 14px; white-space: nowrap; line-height: .9; }
+      .cn-stat-n { font-weight: 800; font-size: var(--v-stat); letter-spacing: -.035em; font-variant-numeric: tabular-nums;
+        font-variation-settings: "opsz" 96; color: var(--cn-texto); }
+      .cn-stat-u { font-weight: 800; font-size: 38px; letter-spacing: -.01em; color: var(--cn-suave); margin-left: 6px; }
+
+      /* glass box (CINE.glass): 2 px frio edge, white fill, inner gradient, soft edge glow <= 12 px (--cn-glow 0..1) */
+      .cn-glass { position: absolute; border-radius: 22px; border: 2px solid color-mix(in srgb, var(--cn-frio) 90%, transparent); overflow: hidden;
+        background: linear-gradient(160deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,.06) 40%, color-mix(in srgb, var(--cn-frio) 5%, transparent) 100%);
+        box-shadow: 0 0 calc(var(--cn-glow, 1) * 12px) color-mix(in srgb, var(--cn-frio) calc(var(--cn-glow, 1) * 45%), transparent),
+                    inset 0 1px 0 rgba(255,255,255,.25), inset 0 -30px 60px color-mix(in srgb, var(--cn-noche) 25%, transparent); }
+      .cn-sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 60%;
+        background: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.16) 50%, rgba(255,255,255,0) 100%); }
+
+      /* personaje guía (optional): a slot where the creator pastes their own SVG/<img>. The rim light on the side
+         facing the hero object (frio) and the contact shadow make a flat character belong to the dark 3D world. */
+      .cn-guia { position: absolute; }
+      .cn-guia svg, .cn-guia img { width: 100%; height: auto; display: block; overflow: visible; }
+      .cn-guia:empty { display: none; }
+      .cn-rim-r svg, .cn-rim-r img { filter: drop-shadow(3px 0 0 color-mix(in srgb, var(--cn-frio) 55%, transparent)); } /* object on the viewer's right */
+      .cn-rim-l svg, .cn-rim-l img { filter: drop-shadow(-3px 0 0 color-mix(in srgb, var(--cn-frio) 55%, transparent)); } /* object on the viewer's left */
+      .cn-cshadow { position: absolute; height: 46px; border-radius: 50%;
+        background: radial-gradient(50% 50% at 50% 50%, color-mix(in srgb, var(--cn-noche) 60%, transparent) 0%,
+          color-mix(in srgb, var(--cn-noche) 35%, transparent) 55%, transparent 100%); }
+      .cn-guia:empty + .cn-cshadow, .cn-cshadow:has(+ .cn-guia:empty) { display: none; }
+
+      /* B-roll layer (TOMA broll / mix): graded clip, full frame, under the text scrim. See README.md. */
+      .cn-broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+
+      /* ── debug-only safe band guide: OFF unless <html data-guide="on"> ── */
+      #cn-guide { display: none; position: absolute; inset: 0; pointer-events: none; z-index: 999; }
+      html[data-guide="on"] #cn-guide { display: block; }
+      #cn-guide .band { position: absolute; left: 120px; top: 288px; width: 768px; height: 960px; border: 3px dashed var(--cn-calido); }
+      #cn-guide .cap { position: absolute; left: 120px; top: 1220px; width: 768px; border-top: 3px dashed var(--cn-frio); }
+    </style>
+    <script src="assets/cine.js"></script>
+    <script src="assets/cine3d.js"></script>
+    <script src="assets/shot_hook.js"></script>
+  </head>
+  <body>
+    <!-- Episode shell: /make-video sets data-duration to the episode total and mounts one host per scene
+         (compositions/sNN.html) on track 1 at the schedule offsets. The four hosts below are the demo timeline:
+         hook 0-3.6, callout 3.6-7.4, glass_stat 7.4-11.4, cta 11.4-17.4. -->
+    <div id="root" data-composition-id="main" data-start="0" data-duration="17.4" data-fps="30" data-width="1080" data-height="1920">
+      <div id="bg" data-layout-ignore></div>
+
+      <div id="hook" data-composition-id="hook" data-composition-src="compositions/hook.html" data-start="0" data-duration="3.6"
+           data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="callout" data-composition-id="callout" data-composition-src="compositions/callout.html" data-start="3.6" data-duration="3.8"
+           data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="glass_stat" data-composition-id="glass_stat" data-composition-src="compositions/glass_stat.html" data-start="7.4" data-duration="4"
+           data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="cta" data-composition-id="cta" data-composition-src="compositions/cta.html" data-start="11.4" data-duration="6"
+           data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+
+      <div id="cn-vig" data-layout-ignore></div>
+      <div id="cn-grain" data-layout-ignore></div>
+
+      <!-- captions: ONE host over the whole video, above vignette and grain (z 50). compositions/captions.html is
+           generated by `python -m tools.captions` (it picks the cine limits from the episode's modo); never hand-edit it. -->
+      <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html" data-start="0" data-duration="17.4"
+           data-track-index="5" data-track-kind="captions" data-width="1080" data-height="1920" style="z-index: 50"></div>
+
+      <div id="cn-guide" data-layout-ignore><div class="band"></div><div class="cap"></div></div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

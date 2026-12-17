@@ -1,0 +1,46 @@
+<template>
+  <!-- HOOK recipe (cine). Frame 0 is the Reels cover (docs/ganchos.md, docs/cine.md "Frame 0"): the hook title is ALREADY
+       LANDED at t=0 over the frame-0 shot (<= 6 words, display 96-120, the key word in .cn-calido). No CINE.enter:
+       nothing comes before the first scene. The camera holds until MOVE_AT (0.4 s), then starts the journey into the
+       world. The 3D world lives in assets/shot_hook.js so the CTA can return to this exact frame (loop ending).
+
+       B-ROLL VARIANT (TOMA broll): replace the canvas with a graded clip, keep the scrim and the title:
+         <video id="hook-broll" class="clip cn-broll" src="assets/broll/hook.mp4" poster="assets/broll/hook_f0.jpg"
+                data-start="0" data-duration="3.6" data-track-index="0" muted playsinline></video>
+       and push the camera on a wrapper instead: CINE.push(tl, "#hook-plate", 0.4, 3.2, 1.06).
+       The title is a placeholder: write your hook (and copy the SAME markup into compositions/cta.html). -->
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #hook-scrim { height: 900px; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1080" data-height="1920">
+    <div class="clip cn-stage" id="hook-stage" data-start="0" data-duration="3.6" data-track-index="1" data-layout-allow-overflow data-layout-allow-overlap>
+      <div class="cn-stage" id="hook-plate">
+        <canvas id="hook-gl" class="cn-gl" width="1080" height="1920"></canvas>
+      </div>
+      <div class="cn-scrim-top" id="hook-scrim"></div>
+      <div class="cn-at cn-hook-at" id="hook-head">
+        <div class="cn-hook-title" id="hook-title">Tu gancho<br />en <span class="cn-calido">6 palabras</span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const DUR = 3.6;
+      const tl = gsap.timeline({ paused: true });
+      const F = CINE.F;
+      const shot = SHOT_HOOK.build(document.getElementById("hook-gl"));
+
+      /* frame 0 = the cover: title landed, scrim on */
+      tl.set("#hook-title", { opacity: 1, y: 0 }, 0);
+      tl.set("#hook-scrim", { opacity: 1 }, 0);
+      /* as the camera climbs into the network, the title gives way (it leaves before the whip) */
+      tl.to("#hook-title", { opacity: 0, y: -24, duration: 6 * F, ease: "power2.in" }, 2.5);
+      tl.to("#hook-scrim", { opacity: 0.35, duration: 0.6, ease: "power1.inOut" }, 2.5);
+
+      CINE3D.drive(tl, shot.st, DUR, function (t) { shot.render(t); }, "hook", [shot.ready]);
+      CINE.whip(tl, "#hook-stage", null, DUR - 3 * F, { dir: 1 });
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

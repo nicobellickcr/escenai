@@ -1,0 +1,125 @@
+<template>
+  <!-- END CTA + LOOP (cine). Participation CTA (docs/ganchos.md) over the hook's own world, then the loop ending
+       (docs/cine.md, "Final en loop"): in the last 0.5 s the CTA layer leaves, the dim lifts and the camera returns to the EXACT
+       frame-0 pose of the hook while the hook title lands back, so the last frame == frame 0 and the replay has no seam.
+
+       LOOP TECHNIQUE
+       1. The world is rebuilt from the same builder as the hook (assets/shot_hook.js, SHOT_HOOK.build) on a second canvas.
+       2. Camera: a slow drift between two wide poses for the CTA, then CINE3D.lerpPose(drift, hookPath.at(0), k) with
+          k = ease.inOut over [DUR - 0.5, DUR - 1 frame]: k = 1 exactly on the last rendered frame.
+       3. World time for packets w = t - (DUR - 1 frame): w = 0 on the last frame = the hook's w on frame 0.
+       4. The title and the top scrim use the shared .cn-hook-at / .cn-hook-title / .cn-scrim-top classes (index.html),
+          so they are pixel-identical to the cover. The title is at rest 2 frames before the end.
+       5. Check: tools.qa_render (modo cine) compares the first and last frames of the render.
+       The narration's last line should hand off to the first one, so the replay sounds like a continuation.
+       Per episode: edit CTA (texts, tab, beat times) and paste the hook title markup from hook.html.
+       Same layout every episode = a recognisable ending. -->
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #cta-dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--cn-noche) 62%, transparent); }
+    #cta-tab-at { left: 120px; top: 318px; }
+    #cta-tab { display: flex; align-items: center; gap: 14px; padding: 12px 22px 12px 18px; border-radius: 999px;
+      border: 2px solid color-mix(in srgb, var(--cn-frio) 70%, transparent); background: color-mix(in srgb, var(--cn-superficie) 60%, transparent); }
+    #cta-tab i { width: 14px; height: 14px; border-radius: 50%; background: var(--cn-frio); }
+    #cta-tab span { font-family: var(--font-mono); font-weight: 700; font-size: 30px; letter-spacing: .12em; text-transform: uppercase; color: var(--cn-texto); white-space: nowrap; }
+    #cta-card { left: 120px; top: 402px; width: 768px; padding: 34px 36px 38px; }
+    #cta-card .cn-eyebrow { position: relative; }
+    #cta-q { position: relative; margin-top: 18px; font-weight: 800; font-size: 80px; line-height: 1; letter-spacing: -.03em; font-variation-settings: "opsz" 96; }
+    #cta-follow-at { left: 120px; top: 716px; }
+    #cta-follow { display: flex; align-items: center; gap: 22px; width: 768px; }
+    #cta-av { width: 96px; height: 96px; flex: none; border-radius: 50%; border: 3px solid var(--cn-frio); overflow: hidden;
+      background: radial-gradient(60% 60% at 40% 35%, var(--cn-superficie) 0%, var(--cn-fondo) 100%); display: flex; align-items: center; justify-content: center; }
+    #cta-av svg { width: 56px; height: 56px; }
+    #cta-av circle, #cta-av path { fill: none; stroke: var(--cn-texto); stroke-width: 8; stroke-linecap: round; }
+    #cta-handle { flex: 1; font-weight: 800; font-size: 52px; letter-spacing: -.02em; white-space: nowrap; }
+    #cta-btn { padding: 22px 34px 24px; border-radius: 999px; background: var(--cn-calido); color: var(--cn-texto);
+      font-weight: 800; font-size: 44px; line-height: 1; white-space: nowrap;
+      box-shadow: 0 10px 30px color-mix(in srgb, var(--cn-calido) 30%, transparent); }
+    #cta-guia { left: 610px; top: 840px; width: 270px; }
+    #cta-cshadow { left: 610px; top: 1112px; width: 260px; }
+  </style>
+  <div id="root" data-composition-id="cta" data-width="1080" data-height="1920">
+    <div class="clip cn-stage" id="cta-stage" data-start="0" data-duration="6" data-track-index="1" data-layout-allow-overflow data-layout-allow-overlap>
+      <canvas id="cta-gl" class="cn-gl" width="1080" height="1920"></canvas>
+      <div class="cn-scrim-top" id="cta-hscrim"></div>
+      <div id="cta-dim"></div>
+      <div class="cn-stage" id="cta-ui">
+        <div class="cn-at" id="cta-tab-at"><div id="cta-tab"><i></i><span id="cta-tab-t"></span></div></div>
+        <div class="cn-glass" id="cta-card"><div class="cn-sheen"></div>
+          <span class="cn-eyebrow" id="cta-eb"></span>
+          <div id="cta-q"></div>
+        </div>
+        <div class="cn-at" id="cta-follow-at">
+          <div id="cta-follow">
+            <div id="cta-av"><svg viewBox="0 0 100 100"><circle cx="50" cy="36" r="17"/><path d="M18 88 Q22 60 50 60 Q78 60 82 88"/></svg></div>
+            <div id="cta-handle"></div>
+            <div id="cta-btn"></div>
+          </div>
+        </div>
+        <!-- personaje guía opcional: pega aquí tu SVG o <img>; si no usas personaje, borra este div (y su sombra). -->
+        <div class="cn-cshadow" id="cta-cshadow"></div>
+        <div class="cn-guia cn-rim-l" id="cta-guia"></div>
+      </div>
+      <!-- the cover again (loop): same classes as compositions/hook.html -->
+      <div class="cn-at cn-hook-at" id="cta-hook-head">
+        <div class="cn-hook-title" id="cta-hook-title">Tu gancho<br />en <span class="cn-calido">6 palabras</span></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      /* ================= EPISODE DATA ================= */
+      /* /make-video fills these from series/serie.yaml `oferta`: handle = cta_pantalla (the @ is only SEEN, the voice
+         says cta_hablado); pregunta = the script's participation ask, or palabra_clave when the creator set one. */
+      const CTA = {
+        pestana: "Tu serie · Ep. 1",                   // small tab: series / episode
+        etiqueta: "Tu turno",                          // eyebrow over the question
+        pregunta: "Comenta qué te gustaría aprender",  // participation ask (<= 8 words)
+        handle: "@tu_usuario",
+        boton: "Sígueme",
+        t: { card: 0.15, follow: 1.6, press: 2.7 },    // beat times (scene seconds)
+      };
+      const DUR = 6, LOOP = 0.5;                // slot; the return to the cover takes the last LOOP seconds
+      /* ================================================ */
+      const q = (s) => document.querySelector(s);
+      q("#cta-tab-t").textContent = CTA.pestana;
+      q("#cta-eb").textContent = CTA.etiqueta;
+      q("#cta-q").textContent = CTA.pregunta;
+      q("#cta-handle").textContent = CTA.handle;
+      q("#cta-btn").textContent = CTA.boton;
+
+      const K = CINE3D, F = CINE.F;
+      const shot = SHOT_HOOK.build(q("#cta-gl"));
+      const cover = shot.path.at(0);                                   // the hook's frame-0 camera
+      const drift = K.path([
+        { t: 0, pos: [1.9, 1.9, 7.6], look: [0.4, 1.5, -2.2] },
+        { t: DUR - LOOP, pos: [1.4, 1.6, 7.0], look: [0.35, 1.4, -2.0] },
+      ]);
+      const END = DUR - F;                                             // last rendered frame
+      function render(t) {
+        const k = K.ease.inOut(K.seg(t, DUR - LOOP, END));
+        shot.render(t, { pose: K.lerpPose(drift.at(t), cover, k), w: t - END });
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      gsap.set(["#cta-dim", "#cta-hook-title"], { opacity: 0 });
+      tl.set("#cta-hscrim", { opacity: 1 }, 0);
+      tl.fromTo("#cta-dim", { opacity: 0 }, { opacity: 1, duration: 3 * F, ease: "none" }, 0);   // comes up under the whip
+      tl.set("#cta-tab", { opacity: 1 }, 0);                           // anchor on screen at frame 0 (seam-safe)
+      CINE.whip(tl, null, "#cta-ui", 0, { dir: 1 });
+      K.drive(tl, shot.st, DUR, render, "cta", [shot.ready]);
+
+      CINE.glass(tl, "#cta-card", CTA.t.card, { from: 0.94 });
+      tl.fromTo("#cta-q", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 7 * F, ease: "expo.out" }, CTA.t.card + 4 * F);
+      tl.fromTo("#cta-eb", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 4 * F, ease: "power2.out" }, CTA.t.card + 2 * F);
+      tl.fromTo("#cta-follow", { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 7 * F, ease: "expo.out" }, CTA.t.follow);
+      CINE.punch(tl, "#cta-btn", CTA.t.press);
+
+      /* the loop: CTA layer leaves (6 F), dim lifts, title lands back at rest 2 F before the end */
+      tl.to("#cta-ui", { opacity: 0, y: -24, duration: 6 * F, ease: "power2.in" }, DUR - LOOP);
+      tl.to("#cta-dim", { opacity: 0, duration: LOOP - 2 * F, ease: "power1.inOut" }, DUR - LOOP);
+      tl.fromTo("#cta-hook-title", { opacity: 0 }, { opacity: 1, duration: 8 * F, ease: "power1.out", immediateRender: false }, DUR - 10 * F);
+      window.__timelines["cta"] = tl;
+    })();
+  </script>
+</template>

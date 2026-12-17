@@ -1,0 +1,90 @@
+<template>
+  <!-- GLASS + STAT recipe (cine, TOMA anim): "many inside one". A glass container stands on a lit platform, nine glass
+       boxes multiply inside it on the spoken words, one of them turns calido ("tú": the ONE warm element of the frame),
+       and a 3-column stat strip rolls its counters on the spoken numbers. The whole world pushes in slowly (camera).
+       Per episode: STATS (labels, values, units), BOXES (label, which box is the viewer's), beat times in T
+       (T.stats = the spoken word time of each number, scene seconds). -->
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #gs-stats { left: 120px; top: 318px; }
+    #gs-world { position: absolute; inset: 0; }
+    #gs-pool { position: absolute; left: 84px; top: 1000px; width: 840px; height: 200px; border-radius: 50%;
+      background: radial-gradient(50% 50% at 50% 50%, var(--cn-superficie) 0%, color-mix(in srgb, var(--cn-superficie) 70%, transparent) 45%,
+        transparent 100%); }
+    #gs-ring { position: absolute; left: 164px; top: 1046px; width: 680px; height: 104px; border-radius: 50%;
+      border: 2px solid color-mix(in srgb, var(--cn-frio) 55%, transparent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--cn-frio) 35%, transparent), inset 0 0 22px color-mix(in srgb, var(--cn-frio) 12%, transparent); }
+    #gs-cshadow { left: 194px; top: 1060px; width: 620px; height: 60px; }
+    #gs-box { left: 184px; top: 600px; width: 640px; height: 480px; border-radius: 30px; }
+    #gs-box .lbl { position: absolute; left: 30px; top: 24px; font-family: var(--font-mono); font-weight: 700; font-size: 30px;
+      letter-spacing: .12em; color: var(--cn-suave); }
+    .gs-cell { width: 164px; height: 104px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+    .gs-cell svg { width: 44px; height: 44px; }
+    .gs-cell svg rect, .gs-cell svg path { fill: none; stroke: color-mix(in srgb, var(--cn-frio) 85%, transparent); stroke-width: 3; stroke-linecap: round; }
+    #gs-mine-ring { position: absolute; inset: 0; border-radius: 14px; border: 3px solid var(--cn-calido);
+      box-shadow: inset 0 0 14px color-mix(in srgb, var(--cn-calido) 35%, transparent); }
+    #gs-mine-t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 52px; letter-spacing: -.02em; color: var(--cn-texto); }
+  </style>
+  <div id="root" data-composition-id="glass_stat" data-width="1080" data-height="1920">
+    <div class="clip cn-stage" id="gs-stage" data-start="0" data-duration="4" data-track-index="1" data-layout-allow-overflow data-layout-allow-overlap>
+      <div id="gs-world">
+        <div id="gs-pool"></div>
+        <div id="gs-ring"></div>
+        <div class="cn-cshadow" id="gs-cshadow"></div>
+        <div class="cn-glass" id="gs-box"><div class="cn-sheen"></div><div class="lbl" id="gs-box-l"></div></div>
+        <div id="gs-cells"></div>
+      </div>
+      <div class="cn-stats" id="gs-stats"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      /* ================= EPISODE DATA ================= */
+      const STATS = [                                                   // <= 3 columns; v = {to, from, dec, pre, suf}
+        { label: "Pasos", v: { to: 3 }, unit: "" },
+        { label: "Horas", v: { to: 24 }, unit: "h" },
+        { label: "Ahorro", v: { to: 40 }, unit: "%" },
+      ];
+      const BOXES = { label: "1 SISTEMA", cols: 3, rows: 3, mine: 4, mineText: "tú" };
+      const T = { box: 0.1, cells: 0.85, stats: [0.32, 1.55, 2.92], mine: 3.25 };
+      const DUR = 4;
+      /* ================================================ */
+      const q = (s) => document.querySelector(s);
+      q("#gs-box-l").textContent = BOXES.label;
+      q("#gs-stats").innerHTML = STATS.map(function (s) {
+        return '<div class="cn-stat"><div class="cn-stat-l">' + s.label + '</div><div class="cn-stat-v"><span class="cn-stat-n">0</span>' +
+          (s.unit ? '<span class="cn-stat-u">' + s.unit + "</span>" : "") + "</div></div>";
+      }).join("");
+      // 3x3 grid of glass cells inside the container (built once, laid out by arithmetic: no measuring)
+      const chip = '<svg viewBox="0 0 44 44"><rect x="9" y="9" width="26" height="26" rx="5"/><path d="M15 4v5M22 4v5M29 4v5M15 35v5M22 35v5M29 35v5"/></svg>';
+      const cells = q("#gs-cells");
+      for (let i = 0; i < BOXES.cols * BOXES.rows; i++) {
+        const c = i % BOXES.cols, r = Math.floor(i / BOXES.cols);
+        const at = document.createElement("div");
+        at.className = "cn-at";
+        at.style.left = 184 + 46 + c * (164 + 26) + "px";
+        at.style.top = 600 + 86 + r * (104 + 22) + "px";
+        at.innerHTML = '<div class="cn-glass gs-cell"' + (i === BOXES.mine ? ' id="gs-mine"' : "") + '><div class="cn-sheen"></div>' + chip +
+          (i === BOXES.mine ? '<div id="gs-mine-ring"></div><div id="gs-mine-t"></div>' : "") + "</div>";
+        cells.appendChild(at);
+      }
+      q("#gs-mine-t").textContent = BOXES.mineText;
+
+      const tl = gsap.timeline({ paused: true });
+      const F = CINE.F;
+      CINE.whip(tl, null, "#gs-stage", 0, { dir: 1 });
+      CINE.push(tl, "#gs-world", 0, DUR, 1.05, { origin: "50% 62%" });
+      tl.set("#gs-box", { opacity: 1, scale: 1, "--cn-glow": 1 }, 0);          // the anchor is on screen at frame 0 (seam-safe)
+      CINE.glass(tl, "#gs-cells .gs-cell", T.cells, { stagger: 2 * F, from: 0.6 });
+      CINE.stat(tl, "#gs-stats", STATS.map(function (s) { return s.v; }), T.stats);
+      /* the viewer's slice: chip gives way to "tú", calido edge (the one warm element), a 4 % punch */
+      tl.fromTo("#gs-mine svg", { opacity: 1 }, { opacity: 0, duration: 3 * F, ease: "none", immediateRender: false }, T.mine);
+      tl.fromTo("#gs-mine-t", { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: 6 * F, ease: "back.out(2)" }, T.mine + F);
+      tl.fromTo("#gs-mine-ring", { opacity: 0 }, { opacity: 1, duration: 3 * F, ease: "none" }, T.mine);
+      CINE.punch(tl, "#gs-mine", T.mine + 3 * F);
+      CINE.exit(tl, "#gs-stage", DUR);
+      window.__timelines["glass_stat"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,84 @@
+<template>
+  <!-- CALLOUT recipe (cine, TOMA mix): a stylized 3D rack lit like a product shot, the camera pushing in, one unit slides
+       out on its word, numbered callout "01 / SERVIDOR" top-left of the safe band with a suave leader line whose end
+       follows the unit in 3D (projected every frame). Optional guide character slot in the left third (#co-guia):
+       frio rim light on the side facing the object (.cn-rim-r) and a noche contact shadow (#co-cshadow).
+       Per episode: the 3D world (build section), CALLOUT texts, beat times in T. -->
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    #co-guia { left: 118px; top: 792px; width: 330px; } /* 270-420 px wide, feet <= y 1130 */
+    #co-cshadow { left: 128px; top: 1124px; width: 310px; }
+  </style>
+  <div id="root" data-composition-id="callout" data-width="1080" data-height="1920">
+    <div class="clip cn-stage" id="co-stage" data-start="0" data-duration="3.8" data-track-index="1" data-layout-allow-overflow data-layout-allow-overlap>
+      <canvas id="co-gl" class="cn-gl" width="1080" height="1920"></canvas>
+      <div class="cn-scrim-top" id="co-scrim" style="height: 760px"></div>
+      <svg class="cn-svg" viewBox="0 0 1080 1920" data-layout-ignore>
+        <path id="co-leader" class="cn-leader-path" pathLength="1" d="M124 600 H400 L600 900" />
+        <circle id="co-dot" class="cn-leader-dot" cx="600" cy="900" r="9" />
+      </svg>
+      <div class="cn-callout" id="co-callout" style="opacity: 0">
+        <span class="cn-eyebrow" id="co-eb"></span>
+        <span class="cn-ctitle" id="co-title"></span>
+        <span class="cn-csub" id="co-sub"></span>
+      </div>
+      <!-- personaje guía opcional: pega aquí tu SVG o <img>; si no usas personaje, borra este div (y su sombra).
+           Solo en momentos clave (el gancho, el giro, la revelación, el CTA); nunca en todas las escenas. -->
+      <div class="cn-cshadow" id="co-cshadow"></div>
+      <div class="cn-guia cn-rim-r" id="co-guia"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      /* ================= EPISODE DATA ================= */
+      const CALLOUT = { eyebrow: "01 / SERVIDOR", title: "La computadora", sub: "que te responde" };
+      const T = { out: 0.45, callout: 0.55 };                            // seconds in the scene
+      const DUR = 3.8, UNIT = 4;                                          // slot length; which rack unit is "the part"
+      /* ================================================ */
+      const q = (s) => document.querySelector(s);
+      q("#co-eb").textContent = CALLOUT.eyebrow;
+      q("#co-title").textContent = CALLOUT.title;
+      q("#co-sub").textContent = CALLOUT.sub;
+
+      const K = CINE3D;
+      const st = K.stage(q("#co-gl"), { fov: 28, fog: 0.06, rimDir: [4, 3, -2.5], key: 3.0, rim: 3.6, env: 0.85 });
+      const S = st.scene;
+      /* ---- build: hero rack angled to camera, two dim racks deeper, floor pool + contact shadow ---- */
+      const floor = K.floor({ size: 26 }); S.add(floor);
+      const rack = K.rack({ n: 9 });
+      rack.group.position.set(0.42, 0, 0); rack.group.rotation.y = 0.5; S.add(rack.group);
+      const sh = K.shadow(1.9, 1.7, { opacity: 0.75 }); sh.position.x = 0.42; sh.rotation.z = -0.5; S.add(sh);
+      [[-1.9, -3.4, 0.4], [2.4, -3.0, 0.3], [0.5, -6.5, 0.45]].forEach(function (p) {
+        const r = K.rack({ n: 9 }); r.group.position.set(p[0], 0, p[1]); r.group.rotation.y = p[2];
+        r.units.forEach(function (u) { u.setLit(0.55); }); S.add(r.group);
+      });
+      const hero = rack.units[UNIT];
+      const path = K.path([
+        { t: 0, pos: [-1.0, 1.6, 7.9], look: [0.12, 1.05, 0] },
+        { t: DUR, pos: [-0.8, 1.5, 6.7], look: [0.18, 1.02, 0] },
+      ]);
+      const leader = q("#co-leader"), dot = q("#co-dot");
+      function render(t) {
+        K.apply(st, path.at(t));
+        const k = K.ease.out(K.seg(t, T.out, T.out + 0.4));            // unit slides out on its word
+        hero.group.position.z = 0.2 * k;
+        rack.units.forEach(function (u, i) { u.setLit(i === UNIT ? 1 : 1 - 0.45 * k); });
+        const a = K.project(st, rack.anchor(UNIT, 0.06));
+        const y0 = 596, hx = Math.max(140, a[0] - 140);
+        leader.setAttribute("d", "M124 " + y0 + " H" + hx + " L" + a[0] + " " + a[1]);
+        dot.setAttribute("cx", a[0]); dot.setAttribute("cy", a[1]);
+        st.draw();
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      const F = CINE.F;
+      tl.set("#co-scrim", { opacity: 1 }, 0);
+      tl.set(["#co-leader", "#co-dot"], { opacity: 1 }, 0);
+      CINE.whip(tl, null, "#co-stage", 0, { dir: 1 });
+      K.drive(tl, st, DUR, render, "callout");
+      CINE.callout(tl, "#co-callout", T.callout, { leader: "#co-leader", dot: "#co-dot", out: DUR - 0.4 });
+      CINE.exit(tl, "#co-stage", DUR);
+      window.__timelines["callout"] = tl;
+    })();
+  </script>
+</template>
