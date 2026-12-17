@@ -40,3 +40,11 @@ sfx:                      # sound effects: earshot bank (MIT, synthesized in cod
   earshot_bin: .venv-earshot/bin/earshot   # isolated venv: `make sfx-env` (SFX-only, no torch/models)
   cache_dir: .cache/sfx
   # levels are per cue in videos/EP/sfx_cues.json: hero 0.25–0.35, support 0.08–0.2 (tools/sfx.py lints them)
+
+broll:                    # video real para modo cine (tools/broll.py, docs/cine.md). Sin esta sección valen estos mismos defaults
+  monthly_cap_usd: 0      # tope de gasto pago al mes en USD. 0 = generación paga APAGADA; pon un tope en USD para activar la generación paga
+  episode_cap_usd: 0      # tope por episodio (ej. 3). Con ambos topes > 0, cada toma paga además pide tu sí (--approved)
+  runway_model: gen4_turbo
+  runway_usd_per_s: 0.05  # 5 créditos/s × 0,01 USD (docs.dev.runwayml.com/guides/pricing, revisado 2026-12-17)
+  max_clip_s: 6           # duración máxima de cada toma en segundos
+  # grade: "eq=..."      # opcional: tu propia corrección de color (filtros de ffmpeg). Sin esta clave se usa la del modo cine
