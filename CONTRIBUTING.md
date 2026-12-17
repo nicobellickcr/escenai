@@ -8,6 +8,7 @@
 4. `make check` debe pasar (ruff, mypy strict, pytest). Cada bug corregido lleva su test.
 5. Nunca subas claves, archivos `.env`, audios de voz ni videos renderizados.
 6. No copies código ni recursos con licencias incompatibles; lo de terceros va en `THIRD_PARTY_NOTICES.md`.
+7. Antes de abrir un PR corre `make leak-scan` (busca claves, rutas privadas y términos privados).
 
 ## English
 Thanks for helping! Before opening a PR:

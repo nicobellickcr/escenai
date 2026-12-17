@@ -33,3 +33,7 @@ assets/fonts/*
 !assets/fonts/*-Variable.ttf
 !assets/fonts/OFL-*.txt
 series/estilo.md
+# B-roll search results and contact sheets (tools/broll.py); regenerate any time
+videos/*/broll/_candidates/
+# the creator's own clips for `tools.broll --source local` (default folder): big personal files, never in git
+assets/footage/
