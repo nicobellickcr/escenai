@@ -102,8 +102,13 @@ def test_a_page_that_exists_is_not_silently_left_without_its_screen(tmp_path: Pa
 
 
 def test_layers_the_pages_play_and_nobody_made_are_named(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    fonts = tmp_path / "fonts"  # a new computer has not downloaded them yet
+    fonts.mkdir()
+    for family in estilo.FONTS.values():
+        (fonts / estilo.font_file(family[0][0])).touch()
+    monkeypatch.setattr(estilo, "FONT_DIR", fonts)
     film(tmp_path)
     (tmp_path / "assets/cam").mkdir(parents=True)
     (tmp_path / "assets/cam/cam_s01.mp4").touch()
