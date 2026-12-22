@@ -3,7 +3,7 @@
    const scr = SCREEN.play("#s02-scr", "demo", { cursor: "#s02-cursor", from: 0, box, zoom: 1.5, still: false, show: 0 })
         demo   name of the shot in assets/screen/
         from   second of the recording that shows at scene second 0 (same as data-media-start)
-        box    slab in frame px, default { x: 60, y: 140, w: 960, h: 900, r: 48 }
+        box    slab in frame px, default: as big as fits in { x: 60, y: 140, w: 960, h: 900, r: 48 }; its proportions are the recording's
         zoom   closest it gets (stay under the `scale` of the recording); still: true = never zooms
         show   scene second in which the cursor appears (default: just before it moves, once it is over the slab)
    scr.at(t)             draws the slab and the cursor at scene second t: call it from CAM.each
@@ -36,9 +36,12 @@
 
   window.SCREEN = {
     play(sel, name, o = {}) {
-      const d = (window.SCREENS || {})[name], el = document.querySelector(sel), b = { ...BOX, ...o.box }, from = o.from || 0;
+      const d = (window.SCREENS || {})[name], el = document.querySelector(sel), from = o.from || 0;
       if (!d) throw new Error(`SCREEN: no recording called ${name} in assets/screen/screens.js`);
-      const [W, H] = d.size, k = b.w / W, zoomer = el.querySelector(".scr-z"), cursor = o.cursor && document.querySelector(o.cursor);
+      const [W, H] = d.size, fit = Math.min(BOX.w / W, BOX.h / H); // the slab takes the shape of the recording
+      const b = { ...BOX, x: BOX.x + (BOX.w - W * fit) / 2, w: W * fit, h: H * fit, ...o.box }, k = b.w / W;
+      if (Math.abs(b.h / H / k - 1) > 0.01) throw new Error(`SCREEN: ${name} is ${W}x${H}, its box ${b.w}x${b.h}: give the box the same proportions`);
+      const zoomer = el.querySelector(".scr-z"), cursor = o.cursor && document.querySelector(o.cursor);
       const list = o.still ? [] : looks(d, o.zoom || 1.5), scene = el.closest("[data-composition-id]") || document;
       for (const e of [el, ...scene.querySelectorAll(".scr-shadow, .scr-edge")]) {
         gsap.set(e, { left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: b.r });

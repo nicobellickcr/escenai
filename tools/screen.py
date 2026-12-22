@@ -1,6 +1,6 @@
 """Film a web page for a video: smooth on any computer, sharp when zoomed, and with the cursor as data.
 
-python -m tools.screen videos/EP/screens/demo.yaml --project videos/EP [--only base] [--stills]
+python -m tools.screen videos/EP/screens/demo.yaml --project videos/EP [--only inicio] [--stills]
 
 A screen recorder drops frames, blurs when you zoom and burns the mouse in. Here the page's clock is stopped
 and moved one frame at a time, every frame is photographed at `scale` times its size, and where the cursor
@@ -10,16 +10,17 @@ The YAML file:
     url: https://example.com/demo
     size: [960, 900]                       # CSS pixels: the box it fills in the film
     scale: 2
-    hide: ["#sales", ".prompts"]           # never drawn
+    fps: 30                                # the same as the film: 24 if the camera recorded at 24
+    hide: ["#sales", ".prompts"]           # never drawn, on any page it opens. CSS only: text=… is refused
     never: ["supplier", "api key"]         # filming stops if one of these can be read on screen
     setup:                                 # not filmed, in real time
       - {click: "text=Start"}
       - {wait: 3}
     shots:
-      base:                                # → assets/screen/base.mp4
+      inicio:                              # → assets/screen/inicio.mp4
         - {drag: [-300, 0], seconds: 3}    # from where the cursor is
-        - {move: "text=Explorer", seconds: 0.8}
-        - {click: "button:has-text('Approve')"}
+        - {move: "text=Catálogo", seconds: 0.8}
+        - {click: "button:has-text('Comprar')"}
       _next:                               # a name with _ in front: it happens, but it is not filmed
         - {wait: 12}
       report:
@@ -30,8 +31,8 @@ The YAML file:
 
 → assets/screen/<shot>.mp4 + <shot>.json, and all of them in screens.js:
   window.SCREENS.<shot> = {fps, size, dur, cursor, events}
-Only film pages you may show: demo data, no keys, no customers. `never` reads text, not pictures or videos:
-look at the stills.
+Only film pages you may show: demo data, no keys, no customers. `never` reads text, form fields and iframes,
+not pictures, videos or what CSS writes (::before): look at the stills. A GIF keeps its own pace: use a video.
 """
 
 from __future__ import annotations
@@ -41,19 +42,23 @@ import base64
 import json
 import subprocess
 import sys
-from collections.abc import Iterator
-from contextlib import contextmanager
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager, suppress
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Annotated, Any, Protocol
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 BT709 = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
 Point = tuple[float, float]
+Private = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]  # an empty one hides nothing
 PAGE_JS = Path(__file__).with_name("screen_page.js")
 ACTIONS = ("wait", "move", "click", "drag", "type", "scroll", "run")
 OFF_CAMERA_FPS = 10  # enough to keep a page's timers in order
+SCREEN_MS = 1000 / 60  # how often a browser asks a page to draw
+HIDES = """s => { const sheet = new CSSStyleSheet(); sheet.insertRule(s + '{display:none!important}');
+  if (sheet.cssRules[0].style?.display !== 'none') throw s; }"""
 
 
 class ScreenError(RuntimeError):
@@ -95,8 +100,8 @@ class Screenplay(BaseModel):
     fps: int = 30
     locale: str = "es-CO"
     mobile: bool = False
-    hide: list[str] = Field(default_factory=list)
-    never: list[str] = Field(default_factory=list)
+    hide: list[Private] = Field(default_factory=list)
+    never: list[Private] = Field(default_factory=list)
     setup: list[Step] = Field(default_factory=list)
     shots: dict[str, list[Step]]
 
@@ -143,6 +148,17 @@ def ease(u: float) -> float:
     return u * u * (3 - 2 * u)
 
 
+def aim(selector: str, box: tuple[float, float, float, float], size: tuple[int, int]) -> Point:
+    """The middle of the box. Outside the window a click would reach nothing, and nobody would say so."""
+    x, y = box[0] + box[2] / 2, box[1] + box[3] / 2
+    if not 0 <= y < size[1]:
+        down = round(y - size[1] / 2)
+        raise ScreenError(f"{selector!r} is outside the window: put `scroll: {down}` before it")
+    if not 0 <= x < size[0]:
+        raise ScreenError(f"{selector!r} is outside the window, to the side: film with a wider `size`")
+    return x, y
+
+
 class Camera:
     """Turns steps into frames and keeps the cursor's diary. Knows nothing about browsers."""
 
@@ -174,7 +190,7 @@ class Camera:
 
     def _go(self, selector: str, seconds: float | None) -> Iterator[bytes]:
         box = self.stage.box(selector)
-        yield from self._glide((box[0] + box[2] / 2, box[1] + box[3] / 2), seconds)
+        yield from self._glide(aim(selector, box, self.play.size), seconds)
         self._note("move", box)
 
     def _glide(self, b: Point, seconds: float | None) -> Iterator[bytes]:
@@ -244,18 +260,68 @@ class ChromeStage:
     """Chrome through Playwright. Its fake clock moves scripts and timers, screen_page.js moves the rest.
 
     The photo comes straight from Chrome's own command: the same pixels as Playwright's `screenshot`, in half
-    the time (218 ms against 406 ms for 1920×1800).
+    the time (218 ms against 406 ms for 1920×1800). It learns the size and scale once instead of getting a
+    `clip`: a clip is measured from the top of the page, so after a scroll it photographs white.
     """
 
-    def __init__(self, page: Any, size: tuple[int, int], scale: int) -> None:
+    def __init__(self, page: Any, play: Screenplay) -> None:
         self._page = page
         self._chrome = page.context.new_cdp_session(page)
-        clip = {"x": 0, "y": 0, "width": size[0], "height": size[1], "scale": scale}
-        self._shot = {"format": "jpeg", "quality": 95, "clip": clip}
+        (w, h), scale = play.size, play.scale
+        window = {"width": w, "height": h, "deviceScaleFactor": scale, "mobile": play.mobile}
+        self._chrome.send("Emulation.setDeviceMetricsOverride", window)
+        self._shot = {"format": "jpeg", "quality": 95}
+        self._private = bool(play.hide or play.never)
+        self.unmet = set(play.hide)  # what `hide` names and no page has had so far
+        self._everywhere("() => __film.hold()")
+
+    def _sight(self, frame: Any) -> list[float] | None:
+        """The part of an iframe that is in the picture, measured from its own corner."""
+        from playwright.sync_api import Error
+
+        w, h = self._ask(self._page.main_frame, "() => [innerWidth, innerHeight]")
+        try:
+            b = frame.frame_element().bounding_box()
+        except Error:
+            return None if frame.is_detached() else [0, 0, w, h]
+        if b is None or min(b["x"] + b["width"], w) - max(b["x"], 0) <= 1:
+            return None
+        if min(b["y"] + b["height"], h) - max(b["y"], 0) <= 1:
+            return None
+        return [-b["x"], -b["y"], w - b["x"], h - b["y"]]
+
+    def _ask(self, frame: Any, script: str, arg: Any = None) -> Any:
+        """A page that is being replaced is asked again once it is there."""
+        from playwright.sync_api import Error
+
+        why = ""
+        for _ in range(3):
+            try:
+                return frame.evaluate(script, arg)
+            except Error as e:
+                why = e.message.splitlines()[0]
+            if frame != self._page.main_frame and not (self._private and self._sight(frame)):
+                return None
+            with suppress(Error):
+                frame.wait_for_load_state(timeout=10_000)
+        raise ScreenError(f"cannot look inside {frame.url} to check `hide` and `never`: {why}")
+
+    def _everywhere(self, script: str, arg: Any = None) -> list[Any]:
+        """In the page and in its iframes."""
+        return [said for f in self._page.frames if (said := self._ask(f, script, arg)) is not None]
 
     def tick(self, ms: float) -> None:
-        self._page.clock.run_for(ms)
-        self._page.evaluate("ms => __film.tick(ms)", ms)
+        from playwright.sync_api import Error
+
+        parts = max(1, round(ms / SCREEN_MS))
+        for _ in range(parts):
+            with suppress(Error):  # an error in one of the page's own timers: a browser only logs it
+                self._page.clock.run_for(ms / parts)
+            self._everywhere("() => __film.paint()")
+        for hidden in self._everywhere("ms => __film.tick(ms)", ms):
+            self.unmet -= set(hidden["met"])
+            if hidden["drawn"]:
+                raise ScreenError(f"the page keeps drawing {hidden['drawn']!r} although it is in `hide`")
 
     def photo(self) -> bytes:
         return base64.b64decode(self._chrome.send("Page.captureScreenshot", self._shot)["data"])
@@ -290,8 +356,13 @@ class ChromeStage:
         return b["x"], b["y"], b["width"], b["height"]
 
     def reads(self, words: list[str]) -> str | None:
-        found = self._page.evaluate("words => __film.reads(words)", words)
-        return str(found) if found else None
+        for frame in self._page.frames:
+            sight = None if frame == self._page.main_frame else self._sight(frame)
+            if frame != self._page.main_frame and sight is None:
+                continue
+            if text := self._ask(frame, "([words, sight]) => __film.reads(words, sight)", [words, sight]):
+                return str(text)
+        return None
 
 
 def encoder(play: Screenplay, out: Path) -> list[str]:
@@ -308,6 +379,23 @@ def write_tracks(folder: Path, tracks: dict[str, Track]) -> None:
     every = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.json"))}
     text = json.dumps(every, ensure_ascii=False, separators=(",", ":"))
     (folder / "screens.js").write_text(f"window.SCREENS={text};\n", encoding="utf-8")
+
+
+def other_rate(project: Path, shots: Iterable[str]) -> list[str]:
+    """What to say about recordings with another frame rate than the film: it would skip or repeat frames."""
+    edl = project / "edl.json"
+    if not edl.exists():
+        return []
+    said, fps = [], json.loads(edl.read_text(encoding="utf-8"))["fps"]
+    for name in dict.fromkeys(shots):
+        track = project / "assets/screen" / f"{name}.json"
+        rate = json.loads(track.read_text(encoding="utf-8"))["fps"] if track.exists() else fps
+        if rate != fps:
+            said.append(
+                f"warning: {name} was filmed at {rate} fps and the film is {fps}, so it will look uneven: "
+                f"put `fps: {fps}` in its screenplay and film it again"
+            )
+    return said
 
 
 def shoot(camera: Camera, steps: list[Step], out: Path) -> bytes:
@@ -370,17 +458,31 @@ def stage(play: Screenplay) -> Iterator[ChromeStage]:
             viewport={"width": w, "height": h}, device_scale_factor=play.scale, locale=play.locale,
             is_mobile=play.mobile, has_touch=play.mobile,
         ).new_page()  # fmt: skip
-        page.add_init_script(path=str(PAGE_JS))
+        _check_css(page, play.hide)
+        # An init script: every page and iframe that opens from now on starts with it.
+        page.add_init_script(f"{PAGE_JS.read_text(encoding='utf-8')}\n__film.hide({json.dumps(play.hide)});")
         page.clock.install()  # before the page: later, its performance.now() would jump back to zero
         page.goto(play.url, wait_until="load", timeout=60_000)
-        if play.hide:
-            page.add_style_tag(content=f"{','.join(play.hide)}{{display:none!important}}")
         for s in play.setup:
-            _live(page, s)
+            _live(page, s, play.size)
         _stop_time(page)
-        page.evaluate("__film.hold()")
-        yield ChromeStage(page, play.size, play.scale)
+        chrome = ChromeStage(page, play)
+        yield chrome
+        if chrome.unmet:
+            names = ", ".join(sorted(chrome.unmet))
+            print(f"warning: `hide` never found {names}. Check the spelling and the stills", flush=True)
         browser.close()
+
+
+def _check_css(page: Any, selectors: list[str]) -> None:
+    """`text=…` finds things to click but hides nothing, and the browser would not say so."""
+    from playwright.sync_api import Error
+
+    for selector in selectors:
+        try:
+            page.evaluate(HIDES, selector)
+        except Error as e:
+            raise ScreenError(f"`hide` takes CSS (#sales, .prompts): {selector!r} hides nothing") from e
 
 
 def _stop_time(page: Any) -> None:
@@ -389,29 +491,32 @@ def _stop_time(page: Any) -> None:
 
     for margin in (100, 500, 2500):
         try:
-            page.clock.pause_at(page.evaluate("ms => Date.now() + ms", margin))
+            page.clock.pause_at(page.evaluate("ms => Date.now() + ms", margin) / 1000)  # it takes seconds
             return
-        except Error:
-            continue
+        except Error as e:
+            if "context was destroyed" in e.message:  # the setup opened another page
+                page.wait_for_load_state()
+            elif "to the past" not in e.message:
+                return  # one of the page's own timers failed on the way: the clock is stopped all the same
     raise ScreenError("could not stop the page's clock: the computer is too busy")
 
 
-def _press(page: Any, selector: str) -> None:
+def _press(page: Any, selector: str, size: tuple[int, int]) -> None:
     """Wait for it, then click where it is: a button that pulses is never "stable" for Playwright."""
     page.locator(selector).filter(visible=True).first.wait_for(timeout=15_000)
     b = page.locator(selector).filter(visible=True).first.bounding_box()
-    page.mouse.click(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+    page.mouse.click(*aim(selector, (b["x"], b["y"], b["width"], b["height"]), size))
 
 
-def _live(page: Any, s: Step) -> None:
+def _live(page: Any, s: Step, size: tuple[int, int]) -> None:
     """A setup step, in real time and without a camera."""
     if s.wait is not None:
         page.wait_for_timeout(s.wait * 1000)
     elif s.click is not None:
-        _press(page, s.click)
+        _press(page, s.click, size)
     elif s.type is not None:
         if s.into:
-            _press(page, s.into)
+            _press(page, s.into, size)
         page.keyboard.type(s.type)
     elif s.scroll is not None:
         page.mouse.wheel(0, s.scroll)
@@ -437,10 +542,12 @@ def main(argv: list[str] | None = None) -> int:
         ap.error(f"not a filmed shot: {', '.join(sorted(unknown))}")
     folder = a.project / "assets/screen"
     try:
-        film(play, folder, a.only, a.stills)
+        tracks = film(play, folder, a.only, a.stills)
     except ScreenError as e:
         print(f"error: {e}", file=sys.stderr)
         return 2
+    for line in other_rate(a.project, tracks):
+        print(line)
     return 0
 
 

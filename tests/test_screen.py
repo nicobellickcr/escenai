@@ -5,7 +5,11 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import subprocess
+import time
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
 
 import pytest
 from pydantic import ValidationError
@@ -58,6 +62,8 @@ class FakeStage:
     def box(self, selector: str) -> tuple[float, float, float, float]:
         if selector == "#none":
             raise screen.ScreenError("nothing visible")
+        if selector == "#below":
+            return (100, 1300, 40, 20)
         return (100, 200, 40, 20) if selector == "#a" else (500, 700, 100, 50)
 
 
@@ -123,6 +129,114 @@ def test_filming_stops_when_a_forbidden_word_is_on_screen() -> None:
         next(camera)
 
 
+def test_a_click_below_the_window_says_how_far_to_scroll() -> None:
+    with pytest.raises(screen.ScreenError, match=r"'#below' is outside the window: put `scroll: 860` before"):
+        film({"click": "#below"})
+    box = {"x": 0, "y": 900, "width": 40, "height": 20}  # the setup clicks without a camera
+    button = SimpleNamespace(wait_for=lambda **_: None, bounding_box=lambda: box)
+    button.filter = lambda **_: SimpleNamespace(first=button)
+    page = SimpleNamespace(locator=lambda _: button, mouse=SimpleNamespace(click=lambda *_: None))
+    with pytest.raises(screen.ScreenError, match="put `scroll: 610` before"):
+        screen._live(page, Step(click="#buy"), (640, 600))
+
+
+def test_an_empty_line_in_hide_or_never_is_refused() -> None:
+    for private in ({"hide": [" "]}, {"never": [""]}):
+        with pytest.raises(ValidationError):
+            Screenplay.model_validate({"url": "u", "shots": {"x": [{"wait": 1}]}, **private})
+
+
+def test_a_recording_with_another_frame_rate_than_the_film_is_named(tmp_path: Path) -> None:
+    assert screen.other_rate(tmp_path, ["a"]) == []  # nothing cut yet
+    (tmp_path / "edl.json").write_text('{"fps": 24}', encoding="utf-8")
+    (tmp_path / "assets/screen").mkdir(parents=True)
+    for name, fps in (("a", 30), ("b", 24)):
+        (tmp_path / f"assets/screen/{name}.json").write_text(json.dumps({"fps": fps}), encoding="utf-8")
+    said = screen.other_rate(tmp_path, ["a", "b", "a", "not_filmed"])
+    assert len(said) == 1 and "a was filmed at 30 fps and the film is 24" in said[0]
+
+
+class FakePage:
+    """A page for ChromeStage. `trouble` is what goes wrong, in order: at the clock, then at each question."""
+
+    url = "https://example.com"
+
+    def __init__(self, clock: list[str], answers: list[str]) -> None:
+        self.stopped: list[float] = []
+        self.waited = 0
+        self._clock, self._answers = clock, answers
+        self.main_frame, self.frames = self, [self]
+        self.clock = SimpleNamespace(pause_at=self._pause, run_for=lambda _: self._fail(self._clock))
+        self.context = SimpleNamespace(new_cdp_session=lambda _: SimpleNamespace(send=lambda *_: None))
+
+    def _fail(self, trouble: list[str]) -> None:
+        from playwright.sync_api import Error
+
+        if trouble and (text := trouble.pop(0)):
+            raise Error(text)
+
+    def _pause(self, at: float) -> None:
+        self.stopped.append(at)
+        self._fail(self._clock)
+
+    def evaluate(self, script: str, arg: Any = None) -> Any:
+        self._fail(self._answers)
+        return {"met": [], "drawn": None} if "tick" in script else 1_700_000_000_000 + (arg or 0)
+
+    def wait_for_load_state(self, timeout: float = 0) -> None:
+        self.waited += 1
+
+
+def test_the_clock_stops_today_and_not_in_the_year_58945() -> None:
+    pytest.importorskip("playwright")
+    page = FakePage(["Cannot fast-forward to the past", "context was destroyed", ""], [])
+    screen._stop_time(page)
+    assert page.stopped == [1_700_000_000.1, 1_700_000_000.5, 1_700_000_002.5] and page.waited == 1
+    broken = FakePage(["ReferenceError: x is not defined"], [])  # a timer of the page: the clock did stop
+    screen._stop_time(broken)
+    assert len(broken.stopped) == 1
+
+
+def test_a_page_with_errors_or_on_its_way_to_another_is_still_filmed() -> None:
+    pytest.importorskip("playwright")
+    page = FakePage(["ReferenceError: x is not defined"], ["", "Execution context was destroyed"])
+    stage = screen.ChromeStage(page, Screenplay(url="u", shots={"x": [Step(wait=1)]}))
+    stage.tick(1000 / 30)
+    assert page.waited == 1
+    page._answers[:] = ["it is gone"] * 3
+    with pytest.raises(screen.ScreenError, match="cannot look inside https://example.com .*it is gone"):
+        stage.tick(1000 / 30)
+
+
+SLAB = Path(__file__).resolve().parents[1] / "templates/camara/assets/screen.js"
+SLAB_JS = """
+let box; const el = { style: {}, closest: () => null, querySelector: () => el };
+globalThis.window = globalThis; globalThis.gsap = { set: (_, b) => { box = b; } };
+globalThis.document = { querySelector: () => el, querySelectorAll: () => [] };
+const cursor = [[0, 0], [0, 0]], shot = size => ({ size, fps: 30, dur: 1, cursor, events: [] });
+window.SCREENS = { same: shot([640, 600]), wide: shot([1280, 800]), phone: shot([390, 844]) };
+const edges = (name, o) => {
+  const scr = SCREEN.play("#x", name, { still: true, ...o }), [W, H] = SCREENS[name].size;
+  const corners = [...scr.xy(0, [0, 0]), ...scr.xy(0, [W, H])];
+  return [box.left, box.top, box.width, box.height, ...corners].map(Math.round);
+};
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
+def test_the_slab_takes_the_shape_of_the_recording() -> None:
+    """The corners of the page are the corners of the slab, so the cursor is drawn on what it clicks."""
+    ask = """let no = ""; try { edges("wide", { box: { w: 960, h: 900 } }); } catch (e) { no = e.message; }
+    console.log(JSON.stringify([edges("same"), edges("wide"), edges("phone"), no]));"""
+    code = SLAB_JS + SLAB.read_text(encoding="utf-8") + ask
+    run = subprocess.run(["node", "-"], input=code, capture_output=True, encoding="utf-8", check=True)
+    same, wide, phone, no = json.loads(run.stdout)
+    assert same == [60, 140, 960, 900, 60, 140, 1020, 1040]  # as it always was
+    assert wide == [60, 140, 960, 600, 60, 140, 1020, 740]
+    assert phone == [332, 140, 416, 900, 332, 140, 748, 1040]
+    assert "wide is 1280x800, its box 960x900" in no
+
+
 def test_a_step_does_one_thing() -> None:
     for wrong in ({}, {"wait": 1, "click": "#a"}, {"into": "#a", "wait": 1}, {"clik": "#a"}):
         with pytest.raises(ValidationError):
@@ -169,8 +283,6 @@ j.style.left=Math.min(160,(t-t0)/5)+'px';requestAnimationFrame(f)}requestAnimati
 def test_a_real_page_is_filmed_at_its_own_pace(tmp_path: Path) -> None:
     """Script, CSS and <video> all end where one second of page time leaves them; `hide` is not drawn."""
     pytest.importorskip("playwright")
-    import subprocess
-
     from tools.footage.media import frames
 
     # a video that is black in its first half second and white after
@@ -196,7 +308,7 @@ def test_a_real_page_is_filmed_at_its_own_pace(tmp_path: Path) -> None:
     rewind = "if (!v.paused) document.body.style.background = '#f00'; v.currentTime = 0"
     before = [
         Step(run=f"{{const v = document.querySelector('video'); {rewind}}}"),
-        Step(move="#j", seconds=0.1),
+        Step(move="video", seconds=0.1),
     ]
     play = Screenplay(
         url=page.as_uri(), size=(240, 180), scale=1, fps=10, hide=["#secret"], never=["proveedor"],
@@ -211,7 +323,7 @@ def test_a_real_page_is_filmed_at_its_own_pace(tmp_path: Path) -> None:
     assert abs(int(dark[-1][20].argmax()) - 160) < 6 and abs(int(dark[-1][70].argmax()) - 200) < 6
     video = [bool(d[120, 30]) for d in dark]  # black for half a second (0.1 s of it off camera), then white
     assert video[:3] == [True] * 3 and video[4:] == [False] * 6
-    assert got["s"].cursor[0] == (180, 20)  # the mouse is where the shot before left it
+    assert got["s"].cursor[0] == (30, 120)  # the mouse is where the shot before left it
     assert (
         shots[0][20, 220].min() > 200
     )  # no red: the square is hidden, time never went back, the video was stopped
@@ -228,3 +340,149 @@ def test_a_real_page_with_a_forbidden_word_leaves_no_file(tmp_path: Path) -> Non
     with pytest.raises(screen.ScreenError, match="Precio de proveedor"):
         screen.film(play, tmp_path / "out", [], stills=False)
     assert not (tmp_path / "out/s.mp4").exists()
+
+
+def look(photo: bytes) -> Any:
+    """A photo of the page as rows of (blue, green, red)."""
+    cv2, numpy = pytest.importorskip("cv2"), pytest.importorskip("numpy")
+    return cv2.imdecode(numpy.frombuffer(photo, numpy.uint8), cv2.IMREAD_COLOR).astype(int)
+
+
+def reds(photo: bytes) -> int:
+    """How much of the page is the red of what must not be seen."""
+    p = look(photo)
+    return int(((p[..., 2] > 180) & (p[..., 1] < 90)).sum())
+
+
+RED = "display:block;width:40px;height:40px;background:#f00"
+HIDDEN = f"""<style>body{{margin:0}}.x,.y{{{RED}}}#top .y{{display:block!important}}</style>
+<div class=x></div><div id=top><div class=y></div></div><div class=y style="display:block!important"></div>
+<my-card></my-card><div><template shadowrootmode=open><b class=x style="{RED}"></b></template></div>
+<iframe srcdoc="<b class=x style='{RED}'></b>" width=90 height=60></iframe>
+<script>customElements.define('my-card', class extends HTMLElement {{ constructor() {{ super();
+const r = this.attachShadow({{mode:'closed'}}); r.innerHTML = '<b class=x style="{RED}"></b>';
+r.adoptedStyleSheets = [new CSSStyleSheet()]; }} }})</script>"""
+NEXT = f"""<style>body{{margin:0}}p{{margin:0;height:300px}}.x{{{RED}}}</style>
+<div class=x></div><p></p><p style="background:#00f"></p>"""
+
+
+@needs_chrome
+def test_what_is_hidden_stays_hidden_everywhere(tmp_path: Path) -> None:
+    """In iframes, in web components, against the page's own !important, and on the next page. That one is
+    longer than the window: what the scroll brings in is what is photographed."""
+    pytest.importorskip("playwright")
+    (tmp_path / "a.html").write_text(HIDDEN, encoding="utf-8")
+    (tmp_path / "b.html").write_text(NEXT, encoding="utf-8")
+    play = Screenplay(
+        url=(tmp_path / "a.html").as_uri(), size=(240, 300), scale=1, hide=[".x", ".y"],
+        shots={"s": [Step(wait=1)]},
+    )  # fmt: skip
+    with screen.stage(play) as page:
+        for wrong in ("text=Cliente", "div:has-text('Ana')", "#a /*"):
+            with pytest.raises(screen.ScreenError, match="takes CSS"):
+                screen._check_css(page._page, [".x", wrong])
+        page.tick(33)
+        assert reds(page.photo()) == 0
+        page._page.goto((tmp_path / "b.html").as_uri())
+        page.tick(33)
+        assert reds(page.photo()) == 0 and not page.unmet
+        page.run("scrollTo(0, 300)")
+        page.tick(33)
+        assert look(page.photo())[250, 120].tolist() == pytest.approx([255, 0, 0], abs=6)
+
+
+READABLE = """<style>body{margin:0;height:100%;overflow:hidden;font:12px/14px sans-serif}html{height:100%}
+#app{position:fixed;inset:0;overflow:auto}.box{height:14px;width:200px;overflow:hidden}
+.pop{position:fixed;top:300px;left:200px}</style><div id=app>
+<div>plain alfa</div><input value="field bravo"><input type=password placeholder="empty charlie">
+<select><option>other<option selected>choice delta</select><div>two <b>tags</b> echo</div>
+<div>two
+   lines foxtrot</div><div>line<br>golf</div><my-card></my-card>
+<iframe srcdoc="<p>inside hotel</p><p style='margin-top:900px'>under quebec</p>" width=200 height=60></iframe>
+<div class=box>first<div class=pop>popup india</div><br>cut romeo</div>
+<input type=password value="dots sierra"><input type=checkbox value="tick tango">
+<select><option selected>shown<option>closed uniform</select><div style="opacity:0">clear victor</div>
+<p style="height:900px"></p><div>below whiskey</div>
+<div style="position:absolute;top:0;left:210px"><div>Yan</div><div>kee<br>zu</div>lu
+<b style="margin-right:20px">x</b><b>ray</b>
+<h6 style="display:flex;margin:0"><b>k</b><b>i</b><b>lo</b></h6></div>
+</div>
+<script>customElements.define('my-card', class extends HTMLElement { constructor() { super();
+this.attachShadow({mode:'open'}).innerHTML = '<div>card juliet</div>' } })</script>"""
+
+
+@needs_chrome
+def test_never_reads_what_a_person_can_read(tmp_path: Path) -> None:
+    pytest.importorskip("playwright")
+    (tmp_path / "p.html").write_text(READABLE, encoding="utf-8")
+    play = Screenplay(
+        url=(tmp_path / "p.html").as_uri(), size=(400, 400), scale=1, never=["x"], shots={"s": [Step(wait=1)]}
+    )
+    seen = [
+        "plain alfa",
+        "FIELD bravo",
+        "empty charlie",
+        "choice delta",
+        "two tags echo",
+        "two lines foxtrot",
+    ]
+    seen += ["line golf", "inside hotel", "popup india", "card juliet", "kilo"]
+    unseen = ["under quebec", "cut romeo", "dots sierra", "tick tango", "closed uniform", "clear victor"]
+    unseen += ["below whiskey", "yankee", "zulu", "xray"]  # the last three are the ends of two texts
+    with screen.stage(play) as page:
+        page.tick(33)
+        assert [w for w in seen if not page.reads([w])] == []
+        assert [w for w in unseen if page.reads([w])] == []
+
+
+MOVES = """<style>body{margin:0;height:900px}@keyframes go{to{margin-left:1000px}}
+.m{animation:go 10s linear}#still{animation-play-state:paused}#follows{animation:go linear;
+animation-timeline:scroll()}</style>
+<div id=css class=m></div><div id=rests class=m></div><div id=halts class=m></div><div id=still class=m></div>
+<div id=follows></div>
+<svg width=9 height=9><circle id=dot r=1><animate attributeName=cx from=0 to=1000 dur=10s /></circle></svg>
+<my-card></my-card><iframe id=fr srcdoc="<style>@keyframes go{to{margin-left:1000px}}
+#in{animation:go 10s linear}</style><div id=in></div>"></iframe>
+<video id=lazy preload=none muted src=v.mp4></video>
+<script>window.requestAnimationFrame = window.requestAnimationFrame || window.webkitRequestAnimationFrame;
+const raf = window.requestAnimationFrame, at = []; let off;
+(function f(t) { if (t) at.push(t); cancelAnimationFrame(off);
+raf(f); off = raf(() => at.push('cancelled')); })();
+setInterval(() => { nothing.here }, 50);
+const inside = `<style>@keyframes go{to{margin-left:1000px}}
+i{display:block;animation:go 10s linear}</style><i></i>`;
+customElements.define('my-card', class extends HTMLElement { constructor() { super();
+this.attachShadow({mode:'open'}).innerHTML = inside } })
+const x = e => parseFloat(getComputedStyle(e).marginLeft);
+const card = document.querySelector('my-card').shadowRoot;
+const places = () => ({ css: x(css), still: x(still), rests: x(rests), halts: x(halts),
+  svg: dot.cx.animVal.value, card: x(card.querySelector('i')),
+  frame: x(fr.contentDocument.getElementById('in')), video: lazy.currentTime * 100 });</script>"""
+
+
+@needs_chrome
+def test_everything_on_the_page_keeps_the_time_of_the_film(tmp_path: Path) -> None:
+    """The page's timers fail all the time, its polyfill keeps its own requestAnimationFrame, and every
+    step of the film is as long as the one before."""
+    pytest.importorskip("playwright")
+    source = ["-f", "lavfi", "-i", "color=black:s=32x32:r=10:d=3", "-pix_fmt", "yuv420p"]
+    subprocess.run(["ffmpeg", "-v", "error", *source, str(tmp_path / "v.mp4")], check=True)
+    (tmp_path / "p.html").write_text(MOVES, encoding="utf-8")
+    play = Screenplay(
+        url=(tmp_path / "p.html").as_uri(), size=(240, 180), scale=1, fps=24, shots={"s": [Step(wait=1)]}
+    )
+    with screen.stage(play) as page:
+        ask = page._page.evaluate
+        assert abs(ask("Date.now()") / 1000 - time.time()) < 60
+        page.tick(1000 / 24)
+        page.run("lazy.play(); at.length = 0")
+        page.run("rests.style.animationPlayState = 'paused'; halts.getAnimations()[0].pause()")
+        ask("() => new Promise(ok => { lazy.readyState ? ok() : lazy.onloadedmetadata = ok; })")
+        before = ask("places()")
+        for _ in range(12):
+            page.tick(1000 / 24)
+        moved = {k: v - before[k] for k, v in ask("places()").items()}
+        drawn = ask("at")
+    assert [moved.pop(k) for k in ("still", "rests", "halts")] == [0, 0, 0]
+    assert all(v == pytest.approx(50, abs=2) for v in moved.values()), moved
+    assert len(drawn) == 24 and len({round(b - a) for a, b in zip(drawn, drawn[1:], strict=False)}) == 1
