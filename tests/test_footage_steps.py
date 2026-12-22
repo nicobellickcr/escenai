@@ -144,9 +144,9 @@ def test_free_footage_keeps_everything_but_marks_and_false_starts() -> None:
 
 
 def test_added_words_do_not_start_with_a_capital_mid_sentence() -> None:
-    script = ["El", "arreglo", "fue", "raro:", "convertir", "cada", "texto", "con", "Claude."]
+    script = ["El", "truco", "fue", "simple:", "guardar", "cada", "nota", "con", "Claude."]
     assert takes._sentence_case(["La", "verdad,", "Claude"], ["fue"], script) == ["la", "verdad,", "Claude"]
-    assert takes._sentence_case(["La", "verdad"], ["raro."], script) == ["La", "verdad"]
+    assert takes._sentence_case(["La", "verdad"], ["simple."], script) == ["La", "verdad"]
 
 
 # --- the voice ---
@@ -178,6 +178,13 @@ def test_older_computers_get_the_simple_cleaning(
 def test_a_computer_without_mediapipe_says_what_to_install(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "mediapipe", None)
     with pytest.raises(MediaError, match="faces need MediaPipe"):
+        mediapipe()
+
+
+def test_an_older_mac_says_why_there_are_no_faces(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("platform.system", lambda: "Darwin")
+    monkeypatch.setattr("platform.mac_ver", lambda: ("14.7", ("", "", ""), ""))
+    with pytest.raises(MediaError, match="macOS 15 or newer"):
         mediapipe()
 
 

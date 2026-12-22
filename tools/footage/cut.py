@@ -6,6 +6,7 @@ Everything is counted in whole frames, so picture, voice and scene starts can ne
 from __future__ import annotations
 
 import json
+import tempfile
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -14,13 +15,14 @@ from typing import Any
 import numpy as np
 from pydantic import BaseModel
 
-from tools.footage import cache
+from tools.footage import cache, hdr
 from tools.footage.media import SAMPLE_RATE, Audio, Media, fast_decode, run, write_wav
 from tools.footage.models import CutPlan, Scene
 from tools.footage.plan import DEFAULTS, PauseConfig, frame_segments, scene_words
 
 FADE_S = 0.010  # at every cut of the voice: no clicks
 WIDTH, HEIGHT = 1080, 1920
+HDR_TABLE = "to_sdr.cube"
 BT709 = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
 
 
@@ -78,8 +80,30 @@ def cut_voice(voice: Audio, scene: SceneCut, fps: int) -> Audio:
     return np.concatenate(parts)
 
 
+def to_film(media: Media) -> str:
+    """The filter from the camera's picture to the film's: 9:16, normal BT.709 colour, otherwise untouched."""
+    fit = f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase:flags=lanczos,crop={WIDTH}:{HEIGHT}"
+    sdr = (
+        f"scale=in_color_matrix=bt2020,format=gbrp10le,lut3d={HDR_TABLE}:interp=tetrahedral,"
+        "setparams=color_primaries=bt709:color_trc=bt709,"
+    )
+    done = "scale=out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p"
+    return f"{fit},{sdr if media.hdr else ''}{done}"
+
+
+def run_with_table(media: Media, cmd: Sequence[str]) -> None:
+    """Run a command that uses `to_film`. ffmpeg finds the HDR table by name in the folder it works in: a full
+    path inside a filter breaks on Windows. So for HDR every path in the command must be absolute."""
+    if not media.hdr:
+        run(cmd)
+        return
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / HDR_TABLE).write_text(hdr.cube(media.transfer), encoding="ascii")
+        run(cmd, cwd=Path(d))
+
+
 def clip_command(media: Media, scene: SceneCut, fps: int, out: Path) -> list[str]:
-    """One ffmpeg call per scene: its segments back to back, scaled to 9:16, colours untouched."""
+    """One ffmpeg call per scene: its segments back to back, as the film needs them."""
     inputs, chain = [], ""
     for i, (a, b) in enumerate(scene.segments):
         span = ["-ss", f"{max(a - 0.0005, 0):.4f}", "-t", f"{b - a + 0.2:.4f}"]
@@ -89,11 +113,7 @@ def clip_command(media: Media, scene: SceneCut, fps: int, out: Path) -> list[str
     joined = "".join(f"[c{i}]" for i in range(len(scene.segments)))
     # fps again: ffmpeg before 7.1 forgets it at setpts, and the held frames would then last no time
     hold = f",fps={fps},tpad=stop_mode=clone:stop={scene.tail}" if scene.tail else ""
-    fit = f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase:flags=lanczos,crop={WIDTH}:{HEIGHT}"
-    chain += (
-        f"{joined}concat=n={len(scene.segments)}:v=1:a=0{hold},{fit},"
-        "scale=out_color_matrix=bt709:out_range=tv,setsar=1,format=yuv420p[v]"
-    )
+    chain += f"{joined}concat=n={len(scene.segments)}:v=1:a=0{hold},{to_film(media)}[v]"
     return [
         "ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", chain, "-map", "[v]", "-c:v", "libx264",
         "-preset", "veryfast", "-crf", "12", "-g", str(fps // 2), *BT709, "-r", str(fps), str(out),
@@ -150,16 +170,18 @@ def render(
     write_wav(project / "assets/voice/stem.wav", np.concatenate(list(pieces.values())))
     if not picture:
         return cut
+    if media.hdr:  # see run_with_table
+        project, media = project.resolve(), media.model_copy(update={"path": media.path.resolve()})
     clips = project / "src/plain"
     clips.mkdir(parents=True, exist_ok=True)
 
     def one(scene: Scene) -> str:
         out, mark = clips / f"{scene.id}.mp4", clips / f"{scene.id}.key"
         cmd = clip_command(media, cut.scenes[scene.id], plan.fps, out)
-        made = cache.key(cmd, cache.stamp(media.path))
+        made = cache.key(cmd, cache.stamp(media.path), *([cache.code(hdr)] if media.hdr else []))
         if cache.fresh(mark, made, [out]):
             return f"{scene.id}: unchanged"
-        run(cmd)
+        run_with_table(media, cmd)
         cache.remember(mark, made)
         return f"{scene.id}: cut"
 

@@ -9,7 +9,9 @@ import subprocess
 import wave
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -17,6 +19,7 @@ from pydantic import BaseModel
 
 Audio = npt.NDArray[np.float32]
 SAMPLE_RATE = 48000  # the film's rate: every fps we use divides it
+FILM_RATES = (24, 25, 30, 50, 60)
 
 
 class MediaError(RuntimeError):
@@ -32,6 +35,10 @@ class Media(BaseModel):
     transfer: str
     full_range: bool
     has_audio: bool
+    start: float = 0.0  # the file's own clock when it begins
+    recorded: datetime | None = None  # when it was filmed, if the file says so
+    format: str = ""  # for people: size, rate and codec
+    stream: str = ""  # everything that must be equal to join two pictures without encoding them again
 
     @property
     def hdr(self) -> bool:
@@ -56,8 +63,8 @@ def quiet() -> Iterator[None]:
         os.close(null)
 
 
-def run(cmd: Sequence[str], stdin: bytes | None = None) -> bytes:
-    done = subprocess.run(list(cmd), input=stdin, capture_output=True, check=False)
+def run(cmd: Sequence[str], stdin: bytes | None = None, cwd: Path | None = None) -> bytes:
+    done = subprocess.run(list(cmd), input=stdin, capture_output=True, check=False, cwd=cwd)
     if done.returncode:
         raise MediaError(f"{cmd[0]} failed: {done.stderr.decode(errors='replace')[-600:]}")
     return done.stdout
@@ -73,29 +80,63 @@ def _rate(text: str) -> float:
     return float(num) / float(den or 1) if float(den or 1) else 0.0
 
 
-def probe(path: Path) -> Media:
+def _camera_rate(video: dict[str, str]) -> float:
+    """Uneven frame times make ffprobe answer with the clock (90000, 600, 120): then the average decides."""
+    rate = _rate(video["r_frame_rate"])
+    if round(rate) in FILM_RATES:
+        return rate
+    average = _rate(video.get("avg_frame_rate", "0"))
+    return next((f for f in FILM_RATES if average <= f + 0.5), FILM_RATES[-1])
+
+
+def _recorded(tags: dict[str, str]) -> datetime | None:
+    """When the camera filmed it. Apple's own tag first: an exported clip gets a new creation_time."""
+    for name in ("com.apple.quicktime.creationdate", "creation_time"):
+        try:
+            when = datetime.fromisoformat(tags.get(name, ""))
+        except ValueError:
+            continue
+        if when.year > 2000:  # a camera without a clock says 1904 or 1970
+            return when if when.tzinfo else when.replace(tzinfo=UTC)
+    return None
+
+
+def _inspect(path: Path) -> Any:
     if not path.exists():
         raise MediaError(f"no such file: {path}")
-    out = run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)])
-    data = json.loads(out)
+    ask = ["-show_streams", "-show_format", "-show_data_hash", "md5", "-of", "json"]
+    try:
+        return json.loads(run(["ffprobe", "-v", "error", *ask, str(path)]))
+    except MediaError as e:
+        raise MediaError(f"{path.name} cannot be read, copy it from the camera again ({e})") from e
+
+
+def probe(path: Path) -> Media:
+    data = _inspect(path)
     video = next((s for s in data["streams"] if s["codec_type"] == "video"), None)
     if video is None:
         raise MediaError(f"{path.name} has no picture")
-    turn = next((abs(int(d["rotation"])) for d in video.get("side_data_list", []) if "rotation" in d), 0)
+    turn = next((int(d["rotation"]) for d in video.get("side_data_list", []) if "rotation" in d), 0)
     w, h = int(video["width"]), int(video["height"])
-    if turn in (90, 270):
+    if abs(turn) in (90, 270):
         w, h = h, w
+    fps, transfer = _camera_rate(video), video.get("color_transfer", "unknown")
+    same = [video.get(k) for k in ("codec_name", "width", "height", "pix_fmt", "extradata_hash")]
     return Media(
-        path=path, width=w, height=h, fps=_rate(video["r_frame_rate"]),
-        duration=float(data["format"]["duration"]), transfer=video.get("color_transfer", "unknown"),
+        path=path, width=w, height=h, fps=fps,
+        duration=float(data["format"]["duration"]), transfer=transfer,
         full_range=video.get("color_range") == "pc",
         has_audio=any(s["codec_type"] == "audio" for s in data["streams"]),
+        start=float(data["format"].get("start_time", 0)), recorded=_recorded(data["format"].get("tags", {})),
+        format=f"{w}x{h}, {round(fps)} fps, {video['codec_name']}, {transfer}, turned {turn}",
+        stream=json.dumps([*same, turn, round(fps), transfer]),
     )  # fmt: skip
 
 
 def sound(path: Path, rate: int = SAMPLE_RATE, filters: str = "") -> Audio:
     """The file's sound as mono float samples."""
-    extra = ["-af", filters] if filters else []
+    in_step = "aresample=async=1:min_hard_comp=0.01:first_pts=0"  # raw samples have no times: fill the gaps
+    extra = ["-af", ",".join(filter(None, [in_step, filters]))]
     raw = run(
         [
             "ffmpeg",

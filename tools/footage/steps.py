@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable, Sequence
+from itertools import count
 from pathlib import Path
 
 from pydantic import BaseModel, Field
@@ -53,6 +54,15 @@ def script_lines(path: Path) -> list[tuple[str, str]]:
     return [(s["id"], s["voz"]) for s in json.loads(path.read_text(encoding="utf-8"))["scenes"]]
 
 
+def _keep_picks(path: Path, new: str, say: Say) -> None:
+    """Picks may have been edited by hand: they are moved aside, never written over."""
+    if not path.exists() or path.read_text(encoding="utf-8") == new:
+        return
+    old = next(p for n in count(1) if not (p := path.with_name(f"{path.stem}.old{n}.json")).exists())
+    path.replace(old)
+    say(f"the takes.json that was here is now {old.name}")
+
+
 def find_takes(
     source: Path,
     project: Path,
@@ -70,6 +80,8 @@ def find_takes(
     room = room or voice.room_of(raw, cfg.voice)
     done, clean = voice.master(raw, room, cfg=cfg.voice)
     say(f"{source.name}: {media.width}x{media.height}, {media.film_fps} fps, {media.duration:.0f} s, {room}")
+    if media.hdr:
+        say("HDR recording: `cut` turns its colours into normal video. Next time turn HDR off in the camera")
     runs = speech.speech_runs(speech.levels(clean, SAMPLE_RATE), cfg.speech)
     spans = [(p.start, p.end) for p in speech.phrases(runs, cfg.speech)]
     phrases = align.spell(hear.listen(ears, to_16k(clean), spans, runs), cfg.glossary)
@@ -78,7 +90,9 @@ def find_takes(
     write_wav(project / "src/clean48.wav", clean)
     job = Job(source=source, room=room, fps=media.film_fps, runs=runs)
     (project / "footage.json").write_text(job.model_dump_json(indent=1) + "\n", encoding="utf-8")
-    (project / "takes.json").write_text(found.model_dump_json(indent=1) + "\n", encoding="utf-8")
+    proposed = found.model_dump_json(indent=1) + "\n"
+    _keep_picks(project / "takes.json", proposed, say)
+    (project / "takes.json").write_text(proposed, encoding="utf-8")
     (project / "takes.md").write_text(takes.markdown(found), encoding="utf-8")
     return found
 

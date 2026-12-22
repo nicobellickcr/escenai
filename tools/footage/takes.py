@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from functools import lru_cache
+from itertools import takewhile
 
 from pydantic import BaseModel
 
@@ -38,9 +39,15 @@ class TakeConfig(BaseModel, frozen=True):
     scene_s: float = 3.5  # footage without a script: a sentence end closes a scene this long
     scene_gap_s: float = 1.2  # and so does a silence this long
     cut_words: tuple[str, ...] = ("scratch that", "corte", "otra vez", "repito", "de nuevo")
+    sighs: tuple[str, ...] = ("no", "ay", "perdon")  # said around a cut word they change nothing
+    said_inside: tuple[str, ...] = ("scratch that", "corte")  # marks even in the middle of a phrase
+    refused: float = 0.5  # what a take loses when a cut mark comes right after it
 
 
 DEFAULTS = TakeConfig()
+TRIP_PHRASES = 3  # how many phrases back a trip can begin
+ATTEMPT_WORDS = 3
+EDGE_WORDS = 2  # how many words at the start or end of a line can be misheard
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,7 @@ class _Heard:
     words: list[Word]
     toks: list[str]
     phrase: list[int]
+    marks: frozenset[int] = frozenset()  # words that only say "cut"
 
 
 def norm(text: str) -> str:
@@ -86,9 +94,15 @@ def alike(a: str, b: str) -> float:
     return 1.0 if a == b else SequenceMatcher(None, a, b, autojunk=False).ratio()
 
 
-def _flatten(phrases: Sequence[Phrase]) -> _Heard:
+def _flatten(phrases: Sequence[Phrase], cfg: TakeConfig) -> _Heard:
     rows = [(w, norm(w.text), i) for i, p in enumerate(phrases) for w in p.words if norm(w.text)]
-    return _Heard([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows])
+    marks: set[int] = set()
+    at = 0
+    for p in phrases:
+        said = [w.text for w in p.words if norm(w.text)]
+        marks |= {at + j for j in _marks(said, cfg)}
+        at += len(said)
+    return _Heard([r[0] for r in rows], [r[1] for r in rows], [r[2] for r in rows], frozenset(marks))
 
 
 def _align(script: Sequence[str], heard: Sequence[str], free: Sequence[bool], cfg: TakeConfig) -> _Match:
@@ -123,6 +137,37 @@ def _align(script: Sequence[str], heard: Sequence[str], free: Sequence[bool], cf
     return _Match(best, tuple(reversed(pairs)))
 
 
+def _latest(
+    pairs: Sequence[tuple[int, int]], line: Sequence[str], heard: _Heard, cfg: TakeConfig
+) -> tuple[tuple[int, int], ...]:
+    """Words said twice in a row count the second time: the cut then falls before the retry, not inside it."""
+    said = dict(pairs)
+    for (_, left), (script, right) in zip(pairs, pairs[1:], strict=False):
+        i, j = script - 1, right - 1
+        while i >= 0 and j > left and alike(line[i], heard.toks[j]) >= cfg.same_word:
+            said[i] = j
+            i, j = i - 1, j - 1
+    return tuple(sorted(said.items()))
+
+
+def _edges(
+    pairs: Sequence[tuple[int, int]], size: int, heard: _Heard, free: Sequence[bool]
+) -> tuple[int, int]:
+    """First and last word of a take. A first or last word nobody understood is still part of the line."""
+    (skipped, first), (final, last) = pairs[0], pairs[-1]
+    unsaid = size - 1 - final
+
+    def loose(j: int, at: int) -> bool:
+        return heard.phrase[j] == heard.phrase[at] and free[j] and j not in heard.marks
+
+    head = list(takewhile(lambda j: loose(j, first), range(first - 1, -1, -1)))
+    tail = list(takewhile(lambda j: loose(j, last), range(last + 1, len(heard.toks))))
+    return (
+        first - len(head) if len(head) <= skipped <= EDGE_WORDS else first,
+        last + len(tail) if len(tail) <= unsaid <= EDGE_WORDS else last,
+    )
+
+
 def _find(line: Sequence[str], heard: _Heard, cfg: TakeConfig) -> list[_Take]:
     free = [True] * len(heard.toks)
     out: list[_Take] = []
@@ -130,8 +175,10 @@ def _find(line: Sequence[str], heard: _Heard, cfg: TakeConfig) -> list[_Take]:
         m = _align(line, heard.toks, free, cfg)
         if not m.pairs or len(m.pairs) / len(line) < cfg.min_coverage:
             break
-        out.append(_Take(m.pairs, m.pairs[0][1], m.pairs[-1][1]))
-        for j in range(m.pairs[0][1], m.pairs[-1][1] + 1):
+        pairs = _latest(m.pairs, line, heard, cfg)
+        take = _Take(pairs, *_edges(pairs, len(line), heard, free))
+        out.append(take)
+        for j in range(m.pairs[0][1], take.last + 1):
             free[j] = False
     return sorted(out, key=lambda t: t.first)
 
@@ -144,7 +191,41 @@ def choose(coverage: Sequence[float], cfg: TakeConfig = DEFAULTS) -> int | None:
 
 
 def _is_mark(text: str, cfg: TakeConfig) -> bool:
-    return squash(text) in {squash(w) for w in cfg.cut_words}
+    """Nothing but cut words: "Corte.", "Corte, otra vez", "No, corte"."""
+    left, marks, cut = squash(text), [squash(w) for w in cfg.cut_words], False
+    while left and (hit := next((m for m in (*marks, *cfg.sighs) if left.startswith(m)), "")):
+        left, cut = left[len(hit) :], cut or hit in marks
+    return cut and not left
+
+
+def _marks(said: Sequence[str], cfg: TakeConfig) -> set[int]:
+    """Which words of a phrase are a cut mark: all of them, or a "corte" that closes a sentence inside it."""
+    known = {norm(w) for m in (*cfg.cut_words, *cfg.sighs) for w in m.split()}
+    out: set[int] = set()
+    a = 0
+    while a < len(said):
+        stop = next((b for b in range(a, len(said)) if norm(said[b]) not in known), len(said))
+        ends = (b for b in range(stop, a, -1) if _is_mark(" ".join(said[a:b]), cfg))
+        b = next(ends, a)
+        aloud = any(squash(m) in squash(" ".join(said[a:b])) for m in cfg.said_inside)
+        if b - a == len(said) or (aloud and (b == len(said) or not said[b - 1][-1:].isalnum())):
+            out |= set(range(a, b))
+        a = max(b, a + 1)
+    return out
+
+
+def _refused(last: int, heard: _Heard, cfg: TakeConfig) -> bool:
+    """A cut mark comes right after this word, with nothing but a sigh in between."""
+    after = range(last + 1, len(heard.toks))
+    return next((j for j in after if j in heard.marks or heard.toks[j] not in cfg.sighs), -1) in heard.marks
+
+
+def _worth(take: _Take, size: int, heard: _Heard, cfg: TakeConfig) -> float:
+    """Share of the line's words said in the take, less when the speaker refused it ("corte")."""
+    here = heard.phrase[take.last]
+    rest = " ".join(w.text for j, w in enumerate(heard.words) if j > take.last and heard.phrase[j] == here)
+    refused = _is_mark(rest, cfg) or _refused(take.last, heard, cfg)
+    return len(take.pairs) / size - (cfg.refused if refused else 0.0)
 
 
 def _repeats(chunk: str, following: str, cfg: TakeConfig) -> bool:
@@ -154,6 +235,12 @@ def _repeats(chunk: str, following: str, cfg: TakeConfig) -> bool:
         n >= 3
         and max(alike(chunk, following[:k]) for k in {n, int(n * 0.85), int(n * 1.15)}) >= cfg.restart_alike
     )
+
+
+def _again(words: Sequence[str], following: Sequence[str], cfg: TakeConfig) -> bool:
+    """`_repeats`, and also a single short word: "El... El pan"."""
+    whole = list(words) == list(following[: len(words)])
+    return bool(words) and (whole or _repeats("".join(words), "".join(following), cfg))
 
 
 def false_starts(take: _Take, heard: _Heard, cfg: TakeConfig) -> dict[int, str]:
@@ -168,15 +255,37 @@ def false_starts(take: _Take, heard: _Heard, cfg: TakeConfig) -> dict[int, str]:
         k = j
         while k <= take.last and k not in used:
             k += 1
+        if marks := heard.marks.intersection(range(j, k)):
+            drop |= dict.fromkeys(range(j, max(marks) + 1), "cut mark")  # with what it refuses
+            j = max(marks) + 1
+            continue
         chunk = "".join(heard.toks[j:k])
-        after = "".join(heard.toks[k : take.last + 1])
         before = "".join(heard.toks[take.first : j])[-len(chunk) :]
         if _is_mark(" ".join(w.text for w in heard.words[j:k]), cfg):
             drop |= dict.fromkeys(range(j, k), "cut mark")
-        elif _repeats(chunk, after, cfg) or (len(chunk) >= 3 and alike(chunk, before) >= cfg.restart_alike):
+        elif _again(heard.toks[j:k], heard.toks[k : take.last + 1], cfg) or (
+            len(chunk) >= 3 and alike(chunk, before) >= cfg.restart_alike
+        ):
             drop |= dict.fromkeys(range(j, k), "false start")
         j = k
     return drop
+
+
+def _tripped(near: int, step: int, take: _Take, heard: _Heard, cfg: TakeConfig) -> bool:
+    """The phrase beside a take is said again: before it, the start of this line; after it, of the next one.
+    A trip can be several phrases, so the ones around it are read together."""
+    here = [heard.toks[j] for j, p in enumerate(heard.phrase) if p == near]
+    for n in range(TRIP_PHRASES):
+        first, last = (near - n, near) if step < 0 else (near, near + n)
+        trip = [j for j, p in enumerate(heard.phrase) if first <= p <= last]
+        if not trip:
+            continue
+        again = heard.toks[take.first if step < 0 else trip[-1] + 1 :]
+        before = sum(heard.phrase[j] < near for j in trip)
+        # its own words too: a few extra ones beside a long trip are the speaker's
+        if _again([heard.toks[j] for j in trip], again, cfg) and _again(here, again[before:], cfg):
+            return True
+    return False
 
 
 def _grow(
@@ -187,6 +296,7 @@ def _grow(
     heard: _Heard,
     claimed: set[int],
     drops: dict[int, str],
+    tried: set[int],
     cfg: TakeConfig,
 ) -> None:
     """Take in the speech around a match that belongs to it: the rest of its phrases, off-script phrases
@@ -197,14 +307,25 @@ def _grow(
 
     for step in (-1, 1):
         edge = take.first if step < 0 else take.last
-        same = [j for j in by_phrase[heard.phrase[edge]] if (j - edge) * step > 0 and j not in claimed]
+        beside = [j for j in by_phrase[heard.phrase[edge]] if (j - edge) * step > 0][::step]
+        wall = next((n for n, j in enumerate(beside) if j in claimed), len(beside))
+        same = sorted(beside[:wall])
+        if same and (
+            heard.marks.intersection(same) or _is_mark(" ".join(heard.words[j].text for j in same), cfg)
+        ):
+            drops |= dict.fromkeys(same, "cut mark")
+            continue  # what is beyond the mark is not this take
         if same and not (
-            step < 0 and _repeats("".join(heard.toks[j] for j in same), "".join(heard.toks[edge:]), cfg)
+            any(j in tried for j in same)
+            or (step > 0 and _refused(same[-1], heard, cfg))
+            or _again([heard.toks[j] for j in same], heard.toks[edge if step < 0 else same[-1] + 1 :], cfg)
         ):
             take.first, take.last = min(take.first, *same), max(take.last, *same)
             claimed |= set(same)
         elif same:
             drops |= dict.fromkeys(same, "false start")
+        if wall < len(beside):
+            continue  # never across another line's take
         while True:
             edge = take.first if step < 0 else take.last
             here = heard.phrase[edge]
@@ -217,10 +338,10 @@ def _grow(
                 else phrases[near].start - phrases[here].end
             )
             words = by_phrase.get(near, [])
-            if gap > cfg.near_s or any(j in claimed or j in drops for j in words):
+            if gap > cfg.near_s or any(j in claimed or j in drops or j in tried for j in words):
                 break
             missing = raw[: take.pairs[0][0]] if step < 0 else raw[take.pairs[-1][0] + 1 :]
-            text, chunk = phrases[near].text, "".join(heard.toks[j] for j in words)
+            chunk = "".join(heard.toks[j] for j in words)
             if (
                 missing
                 and not any(p == near for p, _ in take.guessed)
@@ -231,8 +352,10 @@ def _grow(
                 if words:
                     take.first, take.last = min(take.first, *words), max(take.last, *words)
                 break
-            following = "".join(heard.toks[take.first :]) if step < 0 else ""
-            if not words or _is_mark(text, cfg) or (following and _repeats(chunk, following, cfg)):
+            refused = heard.marks.intersection(words) or (
+                step > 0 and words and _refused(words[-1], heard, cfg)
+            )
+            if not words or refused or _tripped(near, step, take, heard, cfg):
                 break
             take.first, take.last = min(take.first, *words), max(take.last, *words)
             claimed |= set(words)
@@ -259,30 +382,36 @@ def _sentence_case(said: list[str], before: Sequence[str], script: Sequence[str]
 
 def _say(
     take: _Take, raw: Sequence[str], heard: _Heard, span: Sequence[int], cfg: TakeConfig
-) -> tuple[str, bool]:
-    """The words of a stretch: the script's spelling where it was followed, the speaker's where not."""
+) -> tuple[str, str]:
+    """The words of a stretch (the script's spelling where it was followed, the speaker's where not), and
+    what a person should look at in them."""
     script_at = {j: i for i, j in take.pairs}
     out: list[str] = []
+    other: list[str] = []
     off, k = False, 0
     while k < len(span):
         if span[k] in script_at:
             out.append(raw[script_at[span[k]]])
+            if norm(out[-1]) != heard.toks[span[k]]:
+                other.append(f'"{heard.words[span[k]].text}" for "{out[-1]}"')
             k += 1
             continue
         n = k
         while n < len(span) and span[n] not in script_at:
             n += 1
         said = _sentence_case([heard.words[j].text for j in span[k:n]], out, raw)
-        left = script_at[span[k - 1]] if k else None
-        right = script_at[span[n]] if n < len(span) else None
-        swapped = raw[left + 1 : right] if left is not None and right is not None else []
+        left = script_at[span[k - 1]] if k else -1
+        right = script_at[span[n]] if n < len(span) else len(raw)
+        swapped = raw[left + 1 : right]
         if swapped and alike(squash(" ".join(swapped)), squash(" ".join(said))) >= cfg.misheard:
             out += swapped
+            other.append(f'"{" ".join(said)}" for "{" ".join(swapped)}"')
         else:
             out += said
             off = True
         k = n
-    return " ".join(out), off
+    notes = ["off script"] * (off and bool(raw)) + [f"heard {', '.join(other)}"] * bool(other)
+    return " ".join(out), "; ".join(notes)
 
 
 def _chunks(
@@ -308,13 +437,13 @@ def _chunks(
         a, b = heard.phrase[run[0]], heard.phrase[run[-1]]
         starts_phrase = run[0] == 0 or heard.phrase[run[0] - 1] != a
         ends_phrase = run[-1] + 1 == len(heard.words) or heard.phrase[run[-1] + 1] != b
-        say, off = _say(take, raw, heard, run, cfg)
+        say, note = _say(take, raw, heard, run, cfg)
         out.append(
             Chunk(
                 start=phrases[a].start if starts_phrase else heard.words[run[0]].start,
                 end=phrases[b].end if ends_phrase else heard.words[run[-1]].end,
                 say=say,
-                note="off script" if off and raw else "",
+                note=note,
             )
         )
     out += [
@@ -324,15 +453,35 @@ def _chunks(
     return sorted(out, key=lambda c: c.start)
 
 
+def _span(take: _Take) -> set[int]:
+    return set(range(take.first, take.last + 1))
+
+
+def _own(found: Sequence[list[_Take]]) -> list[list[_Take]]:
+    """Without the "takes" that are only a few words shared with another line, inside a take of that line."""
+    every = [t for takes in found for t in takes]
+    return [
+        [t for t in takes if not any(len(o.pairs) > len(t.pairs) and _span(t) <= _span(o) for o in every)]
+        for takes in found
+    ]
+
+
+def _tried(takes: Sequence[_Take], found: Sequence[list[_Take]], claimed: set[int]) -> set[int]:
+    """Words of attempts nobody picked. Two words in common with another line are not an attempt at it."""
+    others = [t for row in found for t in row if len(t.pairs) >= ATTEMPT_WORDS]
+    return {j for t in [*takes, *others] if not _span(t) & claimed for j in _span(t)}
+
+
 def report(
     lines: Sequence[tuple[str, str]], phrases: Sequence[Phrase], cfg: TakeConfig = DEFAULTS
 ) -> TakeReport:
     """Every take of every line, the default picks, and all speech the picks leave out."""
-    heard = _flatten(phrases)
+    heard = _flatten(phrases, cfg)
     raws = [words_of(text) for _, text in lines]
-    found = [_find([norm(w) for w in raw], heard, cfg) for raw in raws]
+    found = _own([_find([norm(w) for w in raw], heard, cfg) for raw in raws])
     picks = [
-        choose([len(t.pairs) / len(raw) for t in takes], cfg) for raw, takes in zip(raws, found, strict=True)
+        choose([_worth(t, len(raw), heard, cfg) for t in takes], cfg)
+        for raw, takes in zip(raws, found, strict=True)
     ]
     claimed = {
         j
@@ -343,11 +492,12 @@ def report(
     drops: dict[int, str] = {}
     rows = []
     for (line_id, text), raw, takes, pick in zip(lines, raws, found, picks, strict=True):
+        tried = _tried(takes, found, claimed)
         candidates = []
         for n, take in enumerate(takes):
             mine = false_starts(take, heard, cfg)
             if n == pick:
-                _grow(take, [norm(w) for w in raw], raw, phrases, heard, claimed, mine, cfg)
+                _grow(take, [norm(w) for w in raw], raw, phrases, heard, claimed, mine, tried, cfg)
                 drops |= mine
             hit = {i for i, _ in take.pairs}
             candidates.append(

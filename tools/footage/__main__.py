@@ -1,10 +1,11 @@
 """Edit camera footage: hear it, pick takes, cut.
 
-python -m tools.footage takes VIDEO --project videos/EP [--script videos/EP/script.json]
-    cleans the voice, finds every phrase, matches it to the script → takes.md to read, takes.json to edit
+python -m tools.footage takes CLIP_OR_FOLDER... --project videos/EP [--script videos/EP/script.json]
+    joins the clips (a folder: in the order they were filmed), cleans the voice, finds every phrase and
+    matches it to the script → takes.md to read, takes.json to edit
 python -m tools.footage cut --project videos/EP [--only s03 s04] [--no-clips]
     cuts the picked takes → scene clips, voice stem, edl/schedule/audio_meta/lines/words
-python -m tools.footage picture --project videos/EP [--person] [--places noche] [--only s03 s04]
+python -m tools.footage picture --project videos/EP [--person] [--places cam noche] [--only s03 s04]
     evens the light and colour and cuts the person out → assets/cam/*, track.js (face, head, camera shake)
 python -m tools.footage scenes --project videos/EP [--screens s02=demo]
     a page per scene with the camera layers in place (existing pages are kept) and index.html in the creator's
@@ -23,10 +24,11 @@ from pathlib import Path
 import yaml
 
 from tools import estilo
-from tools.footage import check, hear, scaffold, steps
+from tools.footage import check, hear, join, scaffold, steps
 from tools.footage.face import MediaPipeFace
 from tools.footage.media import MediaError
 from tools.footage.weights import WeightsError, fetch
+from tools.screen import other_rate
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -43,19 +45,18 @@ def ears(cfg: steps.FootageConfig) -> hear.Transcriber:
 def takes_command(a: argparse.Namespace, cfg: steps.FootageConfig) -> int:
     script = a.script or (a.project / "script.json")
     lines = steps.script_lines(script) if script.exists() else []
-    found = steps.find_takes(a.video.expanduser(), a.project, ears(cfg), cfg, lines, a.room)
+    source = join.joined([v.expanduser() for v in a.video], a.project)
+    found = steps.find_takes(source, a.project, ears(cfg), cfg, lines, a.room)
     never = [r.id for r in found.lines if r.pick is None]
-    notes = [
-        f"{r.id} {c.start:.1f} s [{c.note}] {c.say}"
-        for r in found.lines
-        if r.pick is not None
-        for c in r.candidates[r.pick].chunks
-        if c.note
+    picked = [(r.id, r.candidates[r.pick]) for r in found.lines if r.pick is not None]
+    notes = [f"{k} {c.start:.1f} s [{c.note}] {c.say}" for k, t in picked for c in t.chunks if c.note]
+    notes += [
+        f"{k} {t.chunks[0].start:.1f} s, not heard: {' '.join(t.missing)}" for k, t in picked if t.missing
     ]
     print(f"{len(found.lines)} lines, {len(found.dropped)} stretches left out → {a.project / 'takes.md'}")
     if notes:
         print("\n".join(["look at:", *notes]))
-    elif lines:
+    elif lines and not never:
         print("every line matches the script")
     if never:
         print(f"NEVER SAID: {', '.join(never)}. Record them or drop them from the script.")
@@ -83,6 +84,12 @@ def scenes_command(a: argparse.Namespace, _: steps.FootageConfig) -> int:
     if estilo.ESTILO.exists():
         estilo.apply(estilo.load(), a.project)
     print(f"{a.project / 'index.html'} written, new pages: {', '.join(made) or 'none'}")
+    for line in other_rate(a.project, screens.values()):
+        print(line)
+    if gone := scaffold.missing_clips(a.project):
+        print(f"the pages play files nobody made: {', '.join(gone)}")
+        print("make them with `picture`: --places for each look, --person for fg_")
+        return 1
     return 0
 
 
@@ -103,7 +110,9 @@ def parser() -> argparse.ArgumentParser:
     )
     sub = p.add_subparsers(required=True)
     t = sub.add_parser("takes", help="hear the recording and propose the takes")
-    t.add_argument("video", type=Path)
+    t.add_argument(
+        "video", type=Path, nargs="+", help="a clip, several in the order they were filmed, or their folder"
+    )
     t.add_argument("--project", type=Path, required=True)
     t.add_argument("--script", type=Path, help="default: script.json in the project; none = keep everything")
     t.add_argument("--room", choices=["indoor", "outdoor"], help="default: measured")

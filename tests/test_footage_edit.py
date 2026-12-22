@@ -74,7 +74,7 @@ def test_snap_leaves_far_sounds_alone() -> None:
 
 # ---- takes -------------------------------------------------------------------------------------
 
-LINE = "Los buscadores viejos comparaban palabras, letra por letra."
+LINE = "Mis abuelas siempre amasaban arepas, una por una."
 
 
 def test_norm_reads_digits_as_words() -> None:
@@ -84,7 +84,7 @@ def test_norm_reads_digits_as_words() -> None:
 def test_false_start_and_cut_mark_are_left_out_with_a_reason() -> None:
     r = report(
         [("s01", LINE)],
-        [said("Los buscadores viejos compraban", 1, 3), said("Scratch that.", 4, 4.6), said(LINE, 6, 9)],
+        [said("Mis abuelas siempre amasaron", 1, 3), said("Scratch that.", 4, 4.6), said(LINE, 6, 9)],
     )
     row = r.lines[0]
     assert row.pick is not None
@@ -95,7 +95,7 @@ def test_false_start_and_cut_mark_are_left_out_with_a_reason() -> None:
 def test_the_last_complete_take_wins_over_a_later_half() -> None:
     r = report(
         [("s01", LINE)],
-        [said(LINE, 1, 4), said(LINE, 6, 9), said("Los buscadores viejos comparaban", 11, 13)],
+        [said(LINE, 1, 4), said(LINE, 6, 9), said("Mis abuelas siempre amasaban", 11, 13)],
     )
     row = r.lines[0]
     assert row.pick is not None and row.candidates[row.pick].chunks[0].start == 6
@@ -108,37 +108,37 @@ def test_choose_ignores_a_slightly_better_early_take() -> None:
 
 def test_words_said_off_script_stay_and_are_flagged() -> None:
     r = report(
-        [("s01", "La IA no busca tus palabras.")],
-        [said("Por ejemplo,", 1.0, 1.6), said("la inteligencia artificial no busca tus palabras.", 2.0, 4.5)],
+        [("s01", "La TV no muestra esos partidos.")],
+        [said("Por ejemplo,", 1.0, 1.6), said("la televisión nacional no muestra esos partidos.", 2.0, 4.5)],
     )
     row = r.lines[0]
     assert row.pick is not None
     chunk = row.candidates[row.pick].chunks[0]
-    assert chunk.start == 1.0 and "inteligencia artificial" in chunk.say and chunk.note == "off script"
+    assert chunk.start == 1.0 and "televisión nacional" in chunk.say and chunk.note == "off script"
     assert not r.dropped
 
 
 def test_the_script_fixes_the_transcribers_spelling() -> None:
     r = report(
-        [("s01", "Tengo una clase de Claude Code desde cero.")],
-        [said("Tengo una clase de Cloud Code desde cero.", 0, 3)],
+        [("s01", "Abro la ventana de Claude Code cada tarde.")],
+        [said("Abro la ventana de Cloud Code cada tarde.", 0, 3)],
     )
     row = r.lines[0]
     assert (
         row.pick is not None
-        and row.candidates[row.pick].chunks[0].say == "Tengo una clase de Claude Code desde cero."
+        and row.candidates[row.pick].chunks[0].say == "Abro la ventana de Claude Code cada tarde."
     )
 
 
 def test_a_phrase_the_transcriber_could_not_read_is_guessed_from_the_script() -> None:
     r = report(
-        [("s01", "Ni una sola palabra coincide. ¿Cómo supo?")],
-        [said("Ni una sola palabra coincide.", 0, 2), said("Комошупу.", 2.4, 3)],
+        [("s01", "Nadie abrió la puerta hoy. ¿Quién entró?")],
+        [said("Nadie abrió la puerta hoy.", 0, 2), said("Киентро.", 2.4, 3)],
     )
     row = r.lines[0]
     assert row.pick is not None
     last = row.candidates[row.pick].chunks[-1]
-    assert (last.say, last.note) == ("¿Cómo supo?", "guessed")
+    assert (last.say, last.note) == ("¿Quién entró?", "guessed")
 
 
 def test_a_line_nobody_said_has_no_pick() -> None:
@@ -147,7 +147,7 @@ def test_a_line_nobody_said_has_no_pick() -> None:
 
 
 def test_lines_recorded_out_of_order_are_still_found() -> None:
-    a, b = "El mapa tiene una sola regla.", "Lo que significa parecido queda cerca."
+    a, b = "La receta lleva dos huevos.", "Después todo va al horno caliente."
     r = report([("s01", a), ("s02", b)], [said(b, 0, 2), said(a, 4, 6)])
     assert [row.candidates[row.pick or 0].chunks[0].start for row in r.lines] == [4, 0]
 
