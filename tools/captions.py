@@ -6,7 +6,8 @@ python -m tools.captions --project videos/000-plantilla --schedule schedule.json
   writes <project>/compositions/captions.html and <project>/captions.json
   --modo animado|cine: group size limits (tools/modos.py); default = the mode in <project>/script.json.
   --phrases: break lines where a person would (never inside a name, never on "de" or "la"); for recorded voices.
-  --bottom 410: px from the bottom edge, to keep the line off the mouth of a person on camera.
+  --bottom 410 s01=700: px from the bottom edge, to keep the line off the mouth of a person on camera: 410 in the
+  film, 700 in s01 (700 is the place under a filmed page).
   The look itself (font, colours, highlight) always comes from the member's estilo CSS variables.
 """
 
@@ -51,6 +52,7 @@ class Group(BaseModel):
     start: float
     end: float
     words: list[Word]
+    bottom: int | None = None  # px from the bottom edge, when it is not the film's
 
 
 def episode_words(voices: list[dict[str, Any]], schedule: dict[str, float]) -> list[Word]:
@@ -168,15 +170,35 @@ def _timed(groups: list[list[Word]]) -> list[Group]:
     return result
 
 
+def bottoms(values: list[str]) -> tuple[int | None, dict[str, int]]:
+    """`410 s01=700` → 410 px for the film, 700 in s01 (px from the bottom edge)."""
+    own = dict(v.split("=", 1) for v in values if "=" in v)
+    film = [int(v) for v in values if "=" not in v]
+    return (film[-1] if film else None), {k: int(v) for k, v in own.items()}
+
+
+def placed(groups: list[Group], schedule: dict[str, float], own: dict[str, int]) -> list[Group]:
+    """Give the captions of the scenes in `own` their height: under a filmed page, away from a face."""
+    if unknown := set(own) - set(schedule):
+        raise KeyError(f"no such scene: {', '.join(sorted(unknown))}")
+    starts = sorted((at, k) for k, at in schedule.items())
+    out = []
+    for g in groups:
+        scene = [k for at, k in starts if at <= g.start + 0.001][-1]
+        out.append(g.model_copy(update={"bottom": own[scene]}) if scene in own else g)
+    return out
+
+
 def render_html(groups: list[Group], total_s: float, bottom_px: int | None = None) -> str:
     divs = []
     for i, g in enumerate(groups):
         spans = "".join(
             f'<span class="cw" id="cap{i}-w{j}">{html.escape(w.text)}</span>' for j, w in enumerate(g.words)
         )
+        own = "" if g.bottom is None else f' style="bottom: {g.bottom}px"'
         divs.append(
             f'    <div class="cap clip" id="cap{i}" data-start="{g.start}" '
-            f'data-duration="{round(g.end - g.start, 3)}" data-layout-allow-caption-zone>{spans}</div>'
+            f'data-duration="{round(g.end - g.start, 3)}"{own} data-layout-allow-caption-zone>{spans}</div>'
         )
     data = json.dumps([[g.start, g.end, [[w.start, w.end] for w in g.words]] for g in groups])
     template = (
@@ -249,7 +271,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--modo", choices=list(MODOS), help="override the mode read from <project>/script.json")
     ap.add_argument("--phrases", action="store_true", help="break lines where a person would")
     ap.add_argument(
-        "--bottom", type=int, metavar="PX", help="distance from the bottom edge (default: the look's)"
+        "--bottom",
+        nargs="+",
+        default=[],
+        metavar="PX|SCENE=PX",
+        help="from the bottom edge (default: the look's)",
     )
     args = ap.parse_args(argv)
     spec = project_modo(args.project, args.modo)
@@ -259,13 +285,15 @@ def main(argv: list[str] | None = None) -> int:
     words = episode_words(meta["voices"], schedule)
     size = (spec.caption_max_words, spec.caption_max_chars)
     made = phrase_groups(words, *size, glossary()) if args.phrases else group_words(words, *size)
-    groups = drop_quiet(made, quiet)
+    bottom, own = bottoms(args.bottom)
+    groups = placed(drop_quiet(made, quiet), schedule, own)
     (args.project / "compositions").mkdir(exist_ok=True)
     (args.project / "compositions/captions.html").write_text(
-        render_html(groups, args.total, args.bottom), encoding="utf-8"
+        render_html(groups, args.total, bottom), encoding="utf-8"
     )
     (args.project / "captions.json").write_text(
-        json.dumps([g.model_dump() for g in groups], ensure_ascii=False, indent=1), encoding="utf-8"
+        json.dumps([g.model_dump(exclude_none=True) for g in groups], ensure_ascii=False, indent=1),
+        encoding="utf-8",
     )
     print(json.dumps({"ok": True, "groups": len(groups)}))
     return 0

@@ -293,5 +293,5 @@ def test_captions_cli_reads_modo_from_script_json(tmp_path: Path) -> None:
     (tmp_path / "script.json").write_text('{"modo": "cine"}', encoding="utf-8")
     captions.main(args)
     cine = json.loads((tmp_path / "captions.json").read_text(encoding="utf-8"))
-    assert animado == [g.model_dump() for g in group_words(words(GOLDEN_WORDS))]
+    assert animado == [g.model_dump(exclude_none=True) for g in group_words(words(GOLDEN_WORDS))]
     assert max(sum(len(w["text"]) + 1 for w in g["words"]) for g in cine) <= 23

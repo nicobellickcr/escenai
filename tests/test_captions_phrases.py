@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import pytest
+
 from tools import captions
 from tools.captions import Word, phrase_groups, render_html
 
@@ -69,3 +71,15 @@ def test_the_command_groups_by_phrase_only_when_asked(tmp_path: Path) -> None:
         return [g["words"][-1]["text"] for g in groups[:-1]]
 
     assert set(ends()) & captions.LEANS_FORWARD and not set(ends("--phrases")) & captions.LEANS_FORWARD
+
+
+def test_a_scene_can_have_its_own_caption_height() -> None:
+    film, own = captions.bottoms(["410", "s02=700"])
+    assert (film, own) == (410, {"s02": 700}) and captions.bottoms([]) == (None, {})
+    groups = phrase_groups(said("hola a todos. esto es otra cosa"))
+    got = captions.placed(groups, {"s01": 0.0, "s02": groups[1].start}, own)
+    assert got[0].bottom is None and {g.bottom for g in got[1:]} == {700}
+    page = render_html(got, 3.0, 410)
+    assert page.count('style="bottom: 700px"') == len(got) - 1 and "bottom: 410px;" in page
+    with pytest.raises(KeyError, match="s09"):
+        captions.placed(groups, {"s01": 0.0}, {"s09": 1})

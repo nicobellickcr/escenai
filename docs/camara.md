@@ -33,7 +33,7 @@ En Windows: `python tools/setup.py --camara`. O dile a Claude: *"instala lo de l
 2. **Corte.** `python -m tools.footage cut --project videos/EP` corta al cuadro exacto y limpia la voz.
 3. **Imagen.** `python -m tools.footage picture --project videos/EP` empareja luz y color. Con `--person` además te recorta; con `--places noche` hace el fondo oscuro para dibujar detrás de ti.
 4. **Escenas.** `python -m tools.footage scenes --project videos/EP` crea una página por escena con tus colores y tus fuentes (`series/estilo.yaml`).
-5. **Subtítulos.** `python -m tools.captions … --phrases` parte las líneas donde las partiría una persona. Con `--bottom 410` bajan para no taparte la boca.
+5. **Subtítulos.** `python -m tools.captions … --phrases` parte las líneas donde las partiría una persona. Con `--bottom 410 s02=700` bajan para no taparte la boca, y en la escena 2, donde hay una pantalla arriba, quedan en su lugar.
 6. **Revisión.** `python -m tools.footage check output/EP/final_v1.mp4 --project videos/EP` revisa que se entienda cada palabra, que la música no tape la voz, que ningún subtítulo tape tu boca y que no haya cuadros en blanco.
 
 No tienes que memorizar nada: `/make-video` corre estos pasos y se detiene donde necesita tu sí.

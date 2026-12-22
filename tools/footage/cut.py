@@ -87,7 +87,8 @@ def clip_command(media: Media, scene: SceneCut, fps: int, out: Path) -> list[str
         frames = round((b - a) * fps)
         chain += f"[{i}:v:0]fps={fps},trim=end_frame={frames},setpts=PTS-STARTPTS[c{i}];"
     joined = "".join(f"[c{i}]" for i in range(len(scene.segments)))
-    hold = f",tpad=stop_mode=clone:stop={scene.tail}" if scene.tail else ""
+    # fps again: ffmpeg before 7.1 forgets it at setpts, and the held frames would then last no time
+    hold = f",fps={fps},tpad=stop_mode=clone:stop={scene.tail}" if scene.tail else ""
     fit = f"scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase:flags=lanczos,crop={WIDTH}:{HEIGHT}"
     chain += (
         f"{joined}concat=n={len(scene.segments)}:v=1:a=0{hold},{fit},"

@@ -176,15 +176,13 @@ def check_mouth(film: Path, project: Path, finder: FaceFinder, cfg: CheckConfig)
     if not page.exists():
         return []
     bottom = caption_bottom(project)
-    shown = [(c["start"], c["end"]) for c in _json(project / "captions.json")]
+    shown = [(c["start"], c["end"], c.get("bottom", bottom)) for c in _json(project / "captions.json")]
     hits, step = [], 1000 // cfg.faces_per_s
     for i, frame in enumerate(frames(film, LOOK_W, LOOK_H, "rgb24", rate=cfg.faces_per_s)):
         t = (i + 0.5) / cfg.faces_per_s
         seen = finder.find(frame, i * step)
-        if (
-            seen
-            and any(a <= t < b for a, b in shown)
-            and on_mouth(seen.mouth, bottom, cfg) > cfg.mouth_covered
+        if seen and any(
+            a <= t < b and on_mouth(seen.mouth, px, cfg) > cfg.mouth_covered for a, b, px in shown
         ):
             hits.append(t)
     if not hits:

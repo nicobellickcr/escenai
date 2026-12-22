@@ -46,7 +46,7 @@ Their recording **is** the narration: cut it, never re-voice it, never patch a w
 3. `… tools.footage picture --project videos/EP` (`--person --places cam noche` for scenes with something drawn behind them). Never change how light or dark their skin is.
 4. Pages on screen: `… tools.screen videos/EP/screens/<name>.yaml --project videos/EP --stills`. Put everything private in `hide` and `never` first, then **look at every still**: `never` cannot read text inside images.
 5. `… tools.footage scenes --project videos/EP [--screens s02=<shot>]` instead of §0 (it writes `index.html` in the creator's look); edit `compositions/sNN.html` with the helpers at the top of `assets/cam.js` and `assets/screen.js`. Keep eyes and mouth uncovered (`CAM.eyes`, `CAM.mouth`). Run it again after captions, music or effects exist.
-6. Captions with `--phrases`; add `--bottom 410` when the line would sit on the mouth.
+6. Captions with `--phrases`; add `--bottom 410 s02=700` when the line would sit on the mouth (410 in the film, 700 in the scenes with a page on top).
 7. §8: add `--fps 24` to `tools.finalize` when they filmed at 24; keep the render's output in `videos/EP/renders/render.log`; then `… tools.footage check output/EP/final_vN.mp4 --project videos/EP`: fix every FAIL, look at every LOOK.
 
 Done when: the check has no FAIL, every still was looked at, and the creator approved the voice cut and the final video.

@@ -122,6 +122,9 @@ def test_moving_the_captions_frees_the_mouth(tmp_path: Path) -> None:
     assert len(got) == 1 and "0.2, 0.8" in got[0].text  # only while a caption is on
     page.write_text("<style>.cap { bottom: 410px; }</style>", encoding="utf-8")
     assert check.check_mouth(film, tmp_path, Mouth(), CFG) == []
+    own = '[{"start": 0.0, "end": 1.0, "bottom": 700}]'  # this scene has its captions higher up
+    (tmp_path / "captions.json").write_text(own, encoding="utf-8")
+    assert len(check.check_mouth(film, tmp_path, Mouth(), CFG)) == 1
 
 
 def test_the_look_decides_where_captions_sit_unless_their_page_does(tmp_path: Path) -> None:

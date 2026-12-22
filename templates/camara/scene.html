@@ -1,7 +1,7 @@
 <template>
   <style>#root { position: absolute; inset: 0; overflow: hidden; }</style>
   <div id="root" data-composition-id="{{ID}}" data-width="1080" data-height="1920">
-    <div class="cam" id="{{ID}}-cam"><div class="cam-crop"><div class="cam-z">
+    <div class="cam" id="{{ID}}-cam"><div class="cam-crop" data-layout-allow-overflow><div class="cam-z">
       <video id="{{ID}}-shot" class="clip" src="assets/cam/cam_{{ID}}.mp4" data-start="0" data-duration="{{DUR}}" data-media-start="0.02" data-track-index="0" muted playsinline></video>
     </div></div></div>
     <div class="clip cam-stage" id="{{ID}}-stage" data-start="0" data-duration="{{DUR}}" data-track-index="3" data-layout-allow-overflow data-layout-allow-overlap><div class="cam-floor"></div></div>
