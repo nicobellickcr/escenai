@@ -51,7 +51,7 @@ Cada creador tiene su look: escribe **`/mi-estilo`** y Claude te pregunta qué e
 
 ## Tú en cámara (nuevo)
 
-Grábate con el celular y entrega el video: elige las tomas comparándolas con tu guion, corta al cuadro exacto, limpia tu voz, empareja el color sin cambiar **tu** tono de piel, pone gráficos **detrás** de ti y arma los subtítulos con los tiempos reales de tu voz. También filma una página web o tu app cuadro por cuadro, nítida al acercarse. Todo corre en tu computador. Se instala aparte: `python tools/setup.py --camara`. Guía: [docs/camara.md](docs/camara.md).
+Grábate con el celular y entrega el video: elige las tomas comparándolas con tu guion, corta al cuadro exacto, limpia tu voz, empareja el color sin cambiar **tu** tono de piel, pone gráficos **detrás** de ti y arma los subtítulos con los tiempos reales de tu voz. También filma una página web o tu app cuadro por cuadro, nítida al acercarse. El video y el audio se procesan en tu computador; Claude lee lo que dijiste y mira cuadros sueltos para revisarlo. Se instala aparte: `python tools/setup.py --camara`. Guía: [docs/camara.md](docs/camara.md).
 
 ## Cómo sale un episodio
 

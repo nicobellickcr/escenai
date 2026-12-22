@@ -7,6 +7,7 @@ Positions are pixels of the 1080x1920 plate.
 from __future__ import annotations
 
 import importlib
+import platform
 from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import Any, Protocol
@@ -41,6 +42,8 @@ class FaceFinder(Protocol):
 
 def mediapipe() -> tuple[Any, Any, Any]:
     """MediaPipe and the two parts of it we use. It takes seconds to load, so only when it is needed."""
+    if platform.system() == "Darwin" and int(platform.mac_ver()[0].split(".")[0] or 0) < 15:
+        raise MediaError("faces need macOS 15 or newer: MediaPipe does not load on this Mac")
     try:
         names = ("mediapipe", "mediapipe.tasks.python", "mediapipe.tasks.python.vision")
         whole, python, vision = (importlib.import_module(n) for n in names)

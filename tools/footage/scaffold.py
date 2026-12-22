@@ -92,6 +92,13 @@ def scaffold(project: Path, templates: Path, screens: dict[str, str] | None = No
     edl = Edl.model_validate_json((project / "edl.json").read_text(encoding="utf-8"))
     if unknown := set(screens) - set(edl.scenes):
         raise MediaError(f"no such scene: {', '.join(sorted(unknown))}")
+    for k, shot in screens.items():
+        page = project / "compositions" / f"{k}.html"
+        if page.exists() and f"assets/screen/{shot}.mp4" not in page.read_text(encoding="utf-8"):
+            raise MediaError(
+                f"{page} already exists and doesn't play {shot}: rename it and run again, "
+                f"or add the shot by hand and leave out {k}={shot}"
+            )
     shell = (templates / "shell.html").read_text(encoding="utf-8")
     _helpers(project, templates, shell)
     (project / "compositions").mkdir(exist_ok=True)
@@ -109,3 +116,12 @@ def scaffold(project: Path, templates: Path, screens: dict[str, str] | None = No
     captions = (project / "compositions/captions.html").exists()
     (project / "index.html").write_text(index_page(shell, edl, sounds, captions), encoding="utf-8")
     return made
+
+
+def missing_clips(project: Path) -> list[str]:
+    """Camera layers the film plays and nobody made: each one stops the render."""
+    index = (project / "index.html").read_text(encoding="utf-8")  # a page set aside is not in the film
+    names = re.findall(r'data-composition-src="([^"]+)"', index)
+    pages = [(project / name).read_text(encoding="utf-8") for name in names]
+    played = {c for page in pages for c in re.findall(r'src="(assets/cam/[^"]+)"', page)}
+    return sorted(c for c in played if not (project / c).exists())

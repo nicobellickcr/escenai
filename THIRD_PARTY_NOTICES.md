@@ -16,12 +16,12 @@ Escenai is MIT-licensed (see `LICENSE`). It includes or installs the following t
 
 | Component | How | License |
 |---|---|---|
-| HyperFrames skills (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, …) | `npx skills add heygen-com/hyperframes`; pinned commit in `skills-lock.json` | Apache-2.0 (heygen-com/hyperframes) |
+| HyperFrames skills (`hyperframes`, `hyperframes-cli`, `hyperframes-registry`, `media-use`, …) | `npx skills add heygen-com/hyperframes`; pinned commit in `skills-lock.json`; the CLI sends usage statistics unless you turn them off (`docs/camara.md`) | Apache-2.0 (heygen-com/hyperframes) |
 | earshot (SFX bank) | `make sfx-env`, pinned to a commit SHA in the `Makefile`, installed without its ML dependencies | MIT (Leonxlnx/earshot) |
 | GSAP | loaded from jsDelivr by `templates/shell.html` and `templates/cine/index.html` | GSAP standard license (free, see gsap.com) |
 | Python packages | `requirements.txt`, `requirements-earshot.txt` (pinned) | their own licenses |
 | transcribe.cpp (`transcribe-cpp`) | optional, `requirements-camara.txt` | MIT |
-| MediaPipe (+ OpenCV) | optional, `requirements-camara.txt`; its face and person models download on first use, checked by SHA-256 | Apache-2.0 |
+| MediaPipe (+ OpenCV) | optional, `requirements-camara.txt`; its face and person models download on first use, checked by SHA-256; it sends usage metrics to Google, not images (`docs/camara.md`) | Apache-2.0 |
 | Playwright | optional, `requirements-camara.txt`; drives the Google Chrome already installed | Apache-2.0 |
 | pyspellchecker | optional, `requirements-camara.txt` | MIT |
 | Cohere Transcribe 2.0 Nano (speech model, 528 MB) | downloads on first use of `tools.footage`, checked by SHA-256 | Apache-2.0 |

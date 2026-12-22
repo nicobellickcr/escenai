@@ -40,8 +40,8 @@ def voice(seconds: float, seed: int = 1) -> Audio:
 
 
 def test_a_buried_word_is_named_and_small_words_are_forgiven() -> None:
-    said = ["Uno", "busca", "productos", "y", "otro", "arma", "la", "página"]
-    assert check.unheard(said, ["uno", "busca", "y", "otro", "arma", "pagina"]) == ["productos"]
+    said = ["Una", "siembra", "tomates", "y", "otra", "riega", "el", "jardín"]
+    assert check.unheard(said, ["una", "siembra", "y", "otra", "riega", "jardin"]) == ["tomates"]
     assert check.unheard(["Claude", "Code"], ["ClaudeCode"]) == []
 
 
@@ -180,4 +180,34 @@ def test_a_file_the_renderer_skipped_is_a_fault(tmp_path: Path) -> None:
     (tmp_path / "renders/render.log").write_text(
         "frame 1\n[warn] video source is missing: assets/a.mp4\ndone\n"
     )
+    assert [f.level for f in check.check_sources(tmp_path)] == ["FAIL"]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Capturing frame 404/900",
+        "Encoding frame 4043/4937",
+        '@hf-progress {"frame":1404,"total":4040}',
+        "[job 7f404a] done in 404 ms",
+    ],
+)
+def test_a_frame_number_is_not_a_missing_file(tmp_path: Path, line: str) -> None:
+    (tmp_path / "renders").mkdir()
+    (tmp_path / "renders/render.log").write_text(line + "\n")
+    assert check.check_sources(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "[FileServer] 404 Not Found: /assets/a.mp4",
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        '[render] WARNING: video src="assets/a.mp4" could not be resolved on disk (looked for /x/a.mp4)',
+        "Error: ENOENT: no such file or directory, open 'a.png'",
+    ],
+)
+def test_every_way_the_renderer_says_missing_is_a_fault(tmp_path: Path, line: str) -> None:
+    (tmp_path / "renders").mkdir()
+    (tmp_path / "renders/render.log").write_text(line + "\n")
     assert [f.level for f in check.check_sources(tmp_path)] == ["FAIL"]

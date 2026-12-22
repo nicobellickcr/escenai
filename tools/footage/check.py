@@ -309,6 +309,11 @@ def check_spelling(project: Path, language: str, cfg: CheckConfig) -> list[Findi
     return out
 
 
+# a bare 404 is usually a frame number: "Capturing frame 404/900"
+LOST = r"source is missing|ENOENT|(status of|HTTP) 404|\b404 (\(?not found|loading)|failed to load"
+LOST += r"|could not be resolved on disk"
+
+
 def check_sources(project: Path) -> list[Finding]:
     """A render ends well even when a video or an image was not found: only the log says so."""
     log = project / "renders/render.log"
@@ -322,7 +327,7 @@ def check_sources(project: Path) -> list[Finding]:
     return [
         Finding(check="sources", level="FAIL", text=x[:200])
         for x in lines
-        if re.search(r"source is missing|ENOENT|404|failed to load", x, re.IGNORECASE)
+        if re.search(LOST, x, re.IGNORECASE)
     ]
 
 

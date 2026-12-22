@@ -21,6 +21,11 @@ videos/*/assets/voice/
 # your recordings and everything made from them: big personal files, never in git (docs/camara.md)
 videos/*/src/
 videos/*/assets/cam/
+# everything you said, also between takes, and where your recording is on this computer
+videos/*/takes.*
+videos/*/footage.json
+videos/*/plan.json
+videos/*/edl.json
 *.mov
 *.MOV
 # last frame of each filmed page, only to look at (tools.screen --stills)

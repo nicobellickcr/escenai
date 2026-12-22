@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
 
 pytest.importorskip("cv2", reason="python tools/setup.py --camara")
 
-from tools.footage import face, look, motion, picture  # noqa: E402
+from tools.footage import face, look, motion, native_mac, picture  # noqa: E402
 from tools.footage.cut import Edl, SceneCut  # noqa: E402
 from tools.footage.cutout import F32, U8, cut_out  # noqa: E402
 from tools.footage.face import FaceFrame  # noqa: E402
@@ -94,6 +96,17 @@ def test_nobody_is_made_lighter_or_darker(
     assert after == pytest.approx(before, abs=0.04)
     assert look.skin_angle([float(c) for c in shown * 255]) == pytest.approx(look.SKIN_LINE, abs=6)
     assert look.exposure(before, aim) == pytest.approx(1, abs=0.06)
+
+
+@pytest.mark.parametrize("skin", [(185, 128, 105), (96, 65, 52), (80, 52, 40), (58, 49, 42), (60, 40, 32)])
+def test_no_skin_turns_grey(skin: tuple[int, int, int]) -> None:
+    """Dark tones lose their colour to calm noise and cloth. Dark skin is not one of them."""
+    tone = look.own_tone([float(c) for c in skin])
+    aim = look.SkinTarget(rgb=tone)
+    shown = (
+        look.grade(np.array(skin) / 255, look.solve(skin, aim), picture.PictureConfig().person, tone) * 255
+    )
+    assert float(np.ptp(shown)) > 0.9 * float(np.ptp(skin))
 
 
 def test_a_colour_has_to_be_measured_or_written() -> None:
@@ -277,8 +290,11 @@ def test_every_layer_has_the_frames_of_the_shot(
     with monkeypatch.context() as m:
         m.setattr(picture, "_paint", again)
         assert picture.pictures(project, edl, looks, person=True, jobs=1, say=said.append) == done
+        fewer = picture.pictures(project, edl, looks, places=["cam"], jobs=1, say=said.append)
+        assert fewer == done  # a scene keeps every layer it has
+        slower = looks.model_copy(update={"light_s": 2.0})
         with pytest.raises(AssertionError):
-            picture.pictures(project, edl, looks, places=["cam"], jobs=1, say=said.append)
+            picture.pictures(project, edl, slower, person=True, jobs=1, say=said.append)
 
 
 @needs_ffmpeg
@@ -288,3 +304,109 @@ def test_a_scene_without_a_clip_says_what_to_do(scene: tuple[Path, Edl]) -> None
         picture.pictures(project, edl, picture.PictureConfig(), only=["s02"], jobs=1)
     with pytest.raises(MediaError, match="no look called dusk"):
         picture.pictures(project, edl, picture.PictureConfig(), places=["dusk"], jobs=1)
+
+
+# --- running it again ---
+
+LOOKS = picture.PictureConfig(places={"cam": look.Look(), "noche": look.Look(level=0.4)})
+
+
+class Film:
+    """A project whose clips are empty files and whose encoder only writes down what it was asked for."""
+
+    def __init__(self, project: Path, skins: dict[str, tuple[float, float, float]]) -> None:
+        self.project, self.skins = project, skins
+        self.painted: list[picture.Task] = []
+        for k in skins:
+            self.take(k, "first")
+
+    def take(self, scene_id: str, name: str) -> None:
+        clip = picture.plain(self.project, scene_id)
+        clip.parent.mkdir(parents=True, exist_ok=True)
+        clip.write_text(name * (len(name) + 1), encoding="utf-8")
+
+    def watch(self, task: picture.Task) -> list[FaceFrame | None]:
+        picture.workshop(task)
+        return [seen(self.skins[task.scene_id])] * 6
+
+    def paint(self, task: picture.Task, faces: list[FaceFrame | None]) -> picture.SceneTrack:
+        self.painted.append(task)
+        for layer in picture.layer_files(task):
+            layer.parent.mkdir(parents=True, exist_ok=True)
+            layer.touch()
+        return picture.track(task.scene, faces, [])
+
+    def run(self, *places: str, start: float = 0, **how: Any) -> dict[str, picture.Task]:
+        """Run `picture` and return what it painted. `start` moves every scene."""
+        self.painted.clear()
+        row = SceneCut(start=start, dur=0.6, frames=6, segments=[(start, start + 0.6)], cuts=[0])
+        edl = Edl(total=9, fps=10, scenes=dict.fromkeys(self.skins, row))
+        picture.pictures(self.project, edl, LOOKS, places, jobs=1, say=lambda _: None, **how)
+        return {t.scene_id: t for t in self.painted}
+
+
+@pytest.fixture
+def film(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Film:
+    made = Film(tmp_path, {"s01": (185, 128, 105), "s02": (187, 128, 105), "s03": (184, 127, 105)})
+    monkeypatch.setattr(picture, "watch", made.watch)
+    monkeypatch.setattr(picture, "_paint", made.paint)
+    monkeypatch.setattr(picture, "fetch", lambda name: tmp_path / name)
+    return made
+
+
+def test_a_new_take_is_put_in_every_layer_the_scene_has(film: Film) -> None:
+    """The page plays them all: one left behind would show the old take."""
+    film.run("cam", only=["s01"])
+    film.run("noche", person=True, only=["s02"])
+    film.take("s01", "second")
+    film.take("s02", "second")
+    again = film.run("cam")
+    assert (again["s01"].places, again["s01"].cut) == (("cam",), False)
+    assert (again["s02"].places, again["s02"].cut) == (("cam", "noche"), True)
+    assert not film.run("noche", "cam", only=["s02"])  # the same layers in another order
+
+
+def test_a_new_take_paints_only_its_scene(film: Film) -> None:
+    """It moves the start of the others and the average skin by a hair: nothing anybody can see."""
+    assert len(film.run("cam")) == 3
+    film.take("s01", "second")
+    film.skins["s01"] = (188, 129, 105)
+    assert list(film.run("cam", start=1.5)) == ["s01"]
+    assert not film.run("cam", start=1.5)
+    film.skins |= {"s01": (150, 130, 130), "s02": (150, 130, 130)}
+    assert len(film.run("cam", start=1.5)) == 3  # other light: everybody follows
+
+
+def test_the_kept_balance_is_forgotten_when_the_config_changes(film: Film) -> None:
+    aim = look.SkinTarget(rgb="#b98069")
+    saved = film.project / "light.json"
+    kept = picture.LastLight(aim=aim, gain={"s01": (1.1, 1.0, 0.9)})
+    saved.write_text(kept.model_dump_json(), encoding="utf-8")
+    assert picture.last_light(saved, aim) == kept
+    assert not picture.last_light(saved, aim.model_copy(update={"pull": 0.9})).gain
+
+
+def test_the_models_are_there_before_the_workers_start(film: Film, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two workers would download the same file over each other."""
+    order: list[str] = []
+
+    @contextmanager
+    def workers(_: int) -> Iterator[Callable[..., Iterable[Any]]]:
+        order.append("workers")
+        yield map
+
+    monkeypatch.setattr(picture, "workers", workers)
+    monkeypatch.setattr(picture, "fetch", order.append)
+    monkeypatch.setattr(native_mac, "available", lambda: False)
+    film.run("cam")
+    film.run("cam", person=True)
+    assert order == ["face", "workers", "face", "person", "workers"]
+
+
+def test_one_scene_alone_aims_at_the_same_skin_as_the_film(film: Film) -> None:
+    film.skins["s03"] = (90, 64, 54)  # in the shade
+    whole = film.run("cam", per_scene_light=True)["s03"]
+    (film.project / "src/looks/light.json").unlink()
+    film.take("s03", "second")
+    alone = film.run("cam", per_scene_light=True, only=["s03"])
+    assert list(alone) == ["s03"] and alone["s03"].looks.skin == whole.looks.skin

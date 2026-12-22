@@ -1,6 +1,7 @@
 # Solo si te grabas tú o filmas páginas (docs/camara.md): python tools/setup.py --camara
+--prefer-binary  # an older Mac gets the newest OpenCV that is ready to use, never one to compile
 transcribe-cpp==0.6.0  # words with their times from the recording (MIT; its model, 528 MB, downloads on first use)
-mediapipe==1.5.0 ; sys_platform != "darwin" or platform_machine == "arm64"  # faces and person masks (Apache-2.0; brings OpenCV)
-opencv-contrib-python==5.1.0.95 ; sys_platform == "darwin" and platform_machine == "x86_64"  # Intel Macs: no mediapipe package
+mediapipe==1.5.0 ; sys_platform != "darwin" or platform_machine == "arm64"  # faces and person masks (Apache-2.0; brings OpenCV; on a Mac it needs macOS 15)
+opencv-contrib-python<=5.1.0.95 ; sys_platform == "darwin" and platform_machine == "x86_64"  # Intel Macs: no mediapipe package
 playwright==1.66.1  # films web pages frame by frame with the installed Chrome (Apache-2.0)
 pyspellchecker==0.9.1  # accents of the words on screen (MIT)

@@ -48,7 +48,7 @@ footage:                  # cuando te grabas tú (tools/footage, docs/camara.md)
   tail_s: 1.9             # la última imagen se queda este rato después de la última palabra
   # picture:              # opcional: el color. Por defecto tu piel queda como es: solo se quita el tinte de la luz
   #   person: {contrast: 0.10, unify: 0.5}
-  #   places:             # el fondo: `noche` es la versión oscura para dibujar detrás de ti (--places noche)
+  #   places:             # el fondo: `noche` es la versión oscura para dibujar detrás de ti
   #     cam: {saturation: 1.0}
   #     noche: {level: 0.5, saturation: 0.35}
 

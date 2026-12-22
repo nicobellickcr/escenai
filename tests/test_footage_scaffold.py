@@ -9,6 +9,7 @@ import pytest
 
 from tools import estilo
 from tools.footage import scaffold
+from tools.footage.__main__ import main
 from tools.footage.cut import Edl, SceneCut
 from tools.footage.media import MediaError
 
@@ -85,3 +86,31 @@ def test_the_creators_look_goes_on_top(tmp_path: Path) -> None:
 def test_a_changed_shell_says_so(tmp_path: Path) -> None:
     with pytest.raises(MediaError, match="shell.html changed"):
         scaffold.index_page("<html></html>", film(tmp_path), [], captions=False)
+
+
+def test_a_page_that_exists_is_not_silently_left_without_its_screen(tmp_path: Path) -> None:
+    film(tmp_path)
+    scaffold.scaffold(tmp_path, TEMPLATES)
+    page = tmp_path / "compositions/s02.html"
+    before = page.read_text(encoding="utf-8")
+    with pytest.raises(MediaError, match="s02.html already exists and doesn't play demo"):
+        scaffold.scaffold(tmp_path, TEMPLATES, {"s02": "demo"})
+    assert page.read_text(encoding="utf-8") == before
+    page.unlink()
+    assert scaffold.scaffold(tmp_path, TEMPLATES, {"s02": "demo"}) == ["s02"]
+    assert scaffold.scaffold(tmp_path, TEMPLATES, {"s02": "demo"}) == []  # again, after captions or music
+
+
+def test_layers_the_pages_play_and_nobody_made_are_named(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    film(tmp_path)
+    (tmp_path / "assets/cam").mkdir(parents=True)
+    (tmp_path / "assets/cam/cam_s01.mp4").touch()
+    assert main(["scenes", "--project", str(tmp_path)]) == 1
+    said = capsys.readouterr().out
+    assert "nobody made: assets/cam/cam_s02.mp4\n" in said and "`picture`" in said
+    (tmp_path / "assets/cam/cam_s02.mp4").touch()
+    assert main(["scenes", "--project", str(tmp_path)]) == 0
+    (tmp_path / "compositions/s02-old.html").write_text('<video src="assets/cam/fg_s02.webm">')
+    assert main(["scenes", "--project", str(tmp_path)]) == 0  # a page set aside is not in the film

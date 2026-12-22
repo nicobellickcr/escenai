@@ -140,7 +140,8 @@ def grade(rgb: F64, fix: Correction, look: Look, skin: str | None = None) -> F64
         r, g, b = x[..., 0:1], x[..., 1:2], x[..., 2:3]
         cold = look.cool * ramp(np.maximum(b, g) - r, -0.02, 0.08)
         x = y * (1 + (np.array(look.cool_tint) - 1) * cold) + (x - y) * (1 - cold)
-    calm = look.shadow_colour + (1 - look.shadow_colour) * ramp(y, 0.08, 0.38)
+    top = min(0.38, 0.8 * float(hex_rgb(skin) @ LUMA)) if skin else 0.38  # dark skin is not a shadow
+    calm = look.shadow_colour + (1 - look.shadow_colour) * ramp(y, min(0.08, top / 2), top)
     x = y + (x - y) * look.saturation * calm
     if look.ramp and look.ramp_mix:
         stops = np.array([hex_rgb(c) for c in look.ramp])

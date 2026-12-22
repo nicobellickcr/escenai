@@ -24,6 +24,11 @@ ROOT = Path(__file__).resolve().parent.parent
 MIN_PYTHON = (3, 12)
 MIN_NODE = 18
 CAMERA = ("transcribe_cpp", "mediapipe", "playwright", "spellchecker")
+FACES_MACOS = (15, 0)
+NO_FACES_NOTE = (
+    "En este Mac no se termina un video con tu cámara: el programa que encuentra tu cara "
+    "necesita un Mac con chip Apple y macOS 15 o más nuevo (docs/camara.md)."
+)
 ENV_KEYS = ("ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID")
 
 
@@ -159,14 +164,24 @@ def check_sfx() -> Item:
     return Item("sfx_bank", False, fix=_setup_cmd(" --only-sfx"), notes=["Tarda 1–2 minutos."])
 
 
+def finds_faces() -> bool:
+    """MediaPipe, which finds the face, does not load on Intel Macs or on macOS 14 and older."""
+    if os_name() != "Darwin":
+        return True
+    return platform.machine() == "arm64" and parse_version(platform.mac_ver()[0]) >= FACES_MACOS
+
+
 def check_camara() -> Item:
     """Only for creators who film themselves, so it never counts as missing."""
     py = venv_exe(ROOT / ".venv", "python")
-    look = f"from importlib.util import find_spec as f; print(all(map(f, {CAMERA!r})))"
+    faces = finds_faces()
+    needed = tuple(m for m in CAMERA if faces or m != "mediapipe")
+    notes = [] if faces else [NO_FACES_NOTE]
+    look = f"from importlib.util import find_spec as f; print(all(map(f, {needed!r})))"
     if py.exists() and _run([str(py), "-c", look]) == "True":
-        return Item("camera_tools", True, "instaladas")
+        return Item("camera_tools", True, "instaladas", notes=notes)
     how = f"Opcional, solo si te grabas tú (docs/camara.md): {_setup_cmd(' --camara')}"
-    return Item("camera_tools", True, "no instaladas", notes=[how])
+    return Item("camera_tools", True, "no instaladas", notes=[how, *notes])
 
 
 def check_skills() -> Item:

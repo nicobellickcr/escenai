@@ -41,7 +41,7 @@ Writes `script.json` (with `modo` when it isn't animado) + `lines.json`, prints 
 
 ## 2b. The creator on camera (replaces §2 when they filmed themselves; guide for them: `docs/camara.md`)
 Their recording **is** the narration: cut it, never re-voice it, never patch a word with the clone without asking. Not installed (`tools.doctor` → `camera_tools`)? Offer `python tools/setup.py --camara`. Do §1 first (skip the `script.json` step when there is no script: everything they say is kept), then:
-1. `.venv/bin/python -m tools.footage takes <video> --project videos/EP` → **read** `takes.md`. Lines said differently from the script, or never said, go to the creator: they pick. To change a pick, edit `pick` in `takes.json`.
+1. `.venv/bin/python -m tools.footage takes <clips or their folder> --project videos/EP` → **read** `takes.md`. Lines said differently from the script, or never said, go to the creator: they pick. To change a pick, edit `pick` in `takes.json`.
 2. `… tools.footage cut --project videos/EP` → clips, voice, `schedule.json`, `audio_meta.json`, word times. Send `assets/voice/stem.wav` as the voice preview and **STOP** for their yes, like §2.
 3. `… tools.footage picture --project videos/EP` (`--person --places cam noche` for scenes with something drawn behind them). Never change how light or dark their skin is.
 4. Pages on screen: `… tools.screen videos/EP/screens/<name>.yaml --project videos/EP --stills`. Put everything private in `hide` and `never` first, then **look at every still**: `never` cannot read text inside images.

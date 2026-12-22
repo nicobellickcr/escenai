@@ -51,7 +51,7 @@ Want your video to feel like a short film? Set **`modo: cine`** (for the whole s
 
 ## You on camera (new)
 
-Film yourself with your phone and hand over the video: takes matched to your script, frame-exact cuts, clean voice, even colour that keeps **your** skin tone, graphics **behind** you, and captions with the real timing of your voice. It can also film a web page or your app frame by frame, sharp when zoomed. Everything runs on your computer. One extra install: `python tools/setup.py --camara`. Guide (Spanish): [docs/camara.md](docs/camara.md).
+Film yourself with your phone and hand over the video: takes matched to your script, frame-exact cuts, clean voice, even colour that keeps **your** skin tone, graphics **behind** you, and captions with the real timing of your voice. It can also film a web page or your app frame by frame, sharp when zoomed. Your video and audio are processed on your computer; Claude reads what you said and looks at single frames to review it. One extra install: `python tools/setup.py --camara`. Guide (Spanish): [docs/camara.md](docs/camara.md).
 
 ## How an episode works
 

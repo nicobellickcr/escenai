@@ -20,18 +20,17 @@ def lines(text: str, *names: str) -> list[str]:
 
 
 def test_a_name_is_never_split() -> None:
-    assert any(
-        "Claude Code" in x for x in lines("tengo seis agentes de Claude Code programando", "Claude Code")
-    )
+    text = "dejé una receta en Claude Code guardada"
+    assert any("Claude Code" in x for x in lines(text, "Claude Code"))
 
 
 def test_lines_do_not_end_on_a_word_that_leans_forward() -> None:
-    got = lines("la singularidad es que la inteligencia artificial supera en tareas a los humanos")
+    got = lines("la receta es que la harina de maíz reposa en agua toda la noche")
     assert all(captions._bare(x.split()[-1]) not in captions.LEANS_FORWARD for x in got[:-1])
 
 
 def test_no_line_is_too_long_and_no_word_is_lost() -> None:
-    text = "para personas normales como tú o como yo, significa que podemos escribir código sin saber nada"
+    text = "para tardes frías como hoy o como ayer, conviene que tengamos listo un chocolate sin azúcar"
     got = lines(text)
     assert " ".join(got) == text
     assert all(len(x) <= 22 and len(x.split()) <= 4 for x in got)
@@ -56,9 +55,7 @@ def test_names_come_from_the_config(tmp_path: Path) -> None:
 
 
 def test_the_command_groups_by_phrase_only_when_asked(tmp_path: Path) -> None:
-    words = [
-        w.model_dump() for w in said("la singularidad es que la inteligencia artificial supera a los humanos")
-    ]
+    words = [w.model_dump() for w in said("la receta es que la harina de maíz reposa en agua")]
     (tmp_path / "audio_meta.json").write_text(
         json.dumps({"voices": [{"id": "s01", "words": words}]}), encoding="utf-8"
     )

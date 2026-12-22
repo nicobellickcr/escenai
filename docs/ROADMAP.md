@@ -10,7 +10,7 @@ Short and honest. Dates are not promises.
 - **Modo cine** (`modo: cine`): cinematic story mode with a continuous 3D camera, numbered callouts, counters and a loop ending, in the creator's own palette (`docs/cine.md`).
 - **B-roll** (`tools/broll.py`): free stock (Pixabay, Pexels) and your own clips, graded and logged with licence; paid AI generation (Runway) off by default, capped and approved per shot.
 
-- **You on camera** (`tools/footage`, `docs/camara.md`): takes matched to the script, frame-exact cut, clean voice, even colour that respects every skin tone, cut-out with graphics behind you, captions that break where a person would, a check of the finished film. Everything runs on your computer.
+- **You on camera** (`tools/footage`, `docs/camara.md`): takes matched to the script, frame-exact cut, clean voice, even colour that respects every skin tone, cut-out with graphics behind you, captions that break where a person would, a check of the finished film. Your video and audio are processed on your computer; what does leave it is listed in the guide.
 - **Web pages on screen** (`tools/screen.py`): filmed frame by frame, sharp when zoomed, with private parts kept off camera.
 
 ## v0.x — long talking-head videos (16:9)

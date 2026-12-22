@@ -21,7 +21,7 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, Field, TypeAdapter
 
-from tools.footage import cache, cutout, face, look, motion, person
+from tools.footage import cache, cutout, face, look, motion, native_mac, person
 from tools.footage.cut import BT709, Edl, SceneCut
 from tools.footage.cutout import F32, CutoutConfig, cut_out
 from tools.footage.face import (
@@ -44,6 +44,7 @@ from tools.footage.look import (
     SkinTarget,
     cube,
     exposure,
+    hex_rgb,
     own_tone,
     ramp,
     solve,
@@ -54,6 +55,8 @@ from tools.footage.weights import fetch
 
 U8 = npt.NDArray[np.uint8]
 FACES: TypeAdapter[list[FaceFrame | None]] = TypeAdapter(list[FaceFrame | None])
+SAME_GAIN = 0.03  # white balances closer than this look the same: about 3 levels of 255
+SAME_SKIN = 4 / 255  # and so do two measured skins
 
 
 class PictureConfig(BaseModel, frozen=True):
@@ -78,6 +81,14 @@ class Task(BaseModel, frozen=True):
     fix: Correction = Correction()
     places: tuple[str, ...] = ()
     cut: bool = False
+
+
+class LastLight(BaseModel):
+    """light.json: the colour of the last run, so a new take in one scene doesn't repaint the others."""
+
+    aim: SkinTarget  # as the config had it
+    skin: str | None = None  # as it was measured, when the config has none
+    gain: dict[str, tuple[float, float, float]] = Field(default_factory=dict)
 
 
 class SceneTrack(BaseModel):
@@ -123,12 +134,16 @@ def watch(task: Task) -> list[FaceFrame | None]:
     return found
 
 
-def with_own_skin(looks: PictureConfig, faces: dict[str, list[FaceFrame | None]]) -> PictureConfig:
+def with_own_skin(
+    looks: PictureConfig, faces: dict[str, list[FaceFrame | None]], last: str | None = None
+) -> PictureConfig:
     """No skin colour in the config: aim at this person's own, as the whole recording shows it."""
     seen = [f.skin for found in faces.values() for f in found if f is not None]
     if looks.skin.rgb is not None or not seen:
         return looks
     tone = own_tone(np.median(np.array(seen), 0).tolist())
+    if last and np.abs(hex_rgb(last) - hex_rgb(tone)).max() < SAME_SKIN:
+        tone = last
     return looks.model_copy(update={"skin": looks.skin.model_copy(update={"rgb": tone})})
 
 
@@ -146,6 +161,35 @@ def corrections(
         own = np.median(np.array(v), 0) if per_scene and v else overall
         out[k] = solve(own.tolist(), target)
     return out
+
+
+def last_light(saved: Path, aim: SkinTarget) -> LastLight:
+    """What the last run used. Forgotten when the config asks for another skin."""
+    last = LastLight.model_validate_json(saved.read_bytes()) if saved.exists() else LastLight(aim=aim)
+    return last if last.aim == aim else LastLight(aim=aim)
+
+
+def steady(fixes: dict[str, Correction], last: LastLight) -> dict[str, Correction]:
+    """The last run's balance wherever the new one looks the same: any new take moves the average a hair."""
+    out = {}
+    for k, fix in fixes.items():
+        before = last.gain.get(k, fix.gain)
+        same = max(abs(a - b) for a, b in zip(before, fix.gain, strict=True)) < SAME_GAIN
+        out[k] = Correction(gain=before) if same else fix
+    return out
+
+
+def settle(
+    project: Path, looks: PictureConfig, faces: dict[str, list[FaceFrame | None]], per_scene: bool
+) -> tuple[PictureConfig, dict[str, Correction]]:
+    """The skin to aim at and the white balance of every scene, remembered for the next run."""
+    saved = project / "src/looks/light.json"
+    last = last_light(saved, looks.skin)
+    looks = with_own_skin(looks, faces, last.skin)
+    fixes = steady(corrections(faces, looks.skin, per_scene), last)
+    now = LastLight(aim=last.aim, skin=looks.skin.rgb, gain=last.gain | {k: c.gain for k, c in fixes.items()})
+    saved.write_text(now.model_dump_json(), encoding="utf-8")
+    return looks, fixes
 
 
 def light(faces: Sequence[FaceFrame | None], fps: int, looks: PictureConfig, cuts: Sequence[int] = ()) -> F64:
@@ -229,9 +273,10 @@ def layer_files(task: Task) -> list[Path]:
 def paint(task: Task, faces: Sequence[FaceFrame | None]) -> SceneTrack:
     """Write the layers of one scene and return where the person is in it. Skips what is up to date."""
     saved = workshop(task) / "track.json"
-    recipe = task.model_dump(mode="json", exclude={"project"})
+    recipe = task.model_dump(mode="json", exclude={"project", "scene"})  # when it plays changes nothing
     clip = cache.stamp(plain(task.project, task.scene_id))
-    made = cache.key(clip, recipe, cache.code(cutout, face, look, motion, person, sys.modules[__name__]))
+    code = cache.code(cutout, face, look, motion, person, sys.modules[__name__])
+    made = cache.key(clip, recipe, task.scene.cuts, code)
     if cache.fresh(saved.with_suffix(".key"), made, [saved, *layer_files(task)]):
         return SceneTrack.model_validate_json(saved.read_bytes())
     found = _paint(task, faces)
@@ -306,6 +351,30 @@ def write_tracks(project: Path, tracks: dict[str, SceneTrack], fps: int) -> None
     )
 
 
+def _tasks(
+    project: Path, cut: Edl, looks: PictureConfig, places: Sequence[str], person: bool
+) -> dict[str, Task]:
+    """Every scene with a clip. Its page may play layers from an earlier run, so a scene keeps all it has."""
+    chosen, cam = tuple(places) or tuple(looks.places), project / "assets/cam"
+    out = {}
+    for k, s in cut.scenes.items():
+        if not plain(project, k).exists():
+            continue
+        has = tuple(p for p in looks.places if p in chosen or (cam / f"{p}_{k}.mp4").exists())
+        cut_out_too = person or (cam / f"fg_{k}.webm").exists()
+        out[k] = Task(
+            project=project, scene_id=k, scene=s, fps=cut.fps, looks=looks, places=has, cut=cut_out_too
+        )
+    return out
+
+
+def _download_models(cut_out_too: bool) -> None:
+    """Before the workers start: two of them would download the same file over each other."""
+    fetch("face")
+    if cut_out_too and not native_mac.available():
+        fetch("person")
+
+
 @contextmanager
 def workers(jobs: int) -> Iterator[Callable[..., Iterable[Any]]]:
     """map() spread over processes, or right here when one job is enough."""
@@ -330,6 +399,7 @@ def pictures(
     """Grade (and cut out) every scene, or `only` some. Scenes that are up to date are not made again.
 
     Indoors the white balance always looks at the whole recording, so one scene never drifts from the rest.
+    A scene keeps the layers it already has; to drop a cut-out delete its fg_<scene>.webm.
     """
     unknown = [p for p in places if p not in looks.places]
     if unknown:
@@ -337,16 +407,11 @@ def pictures(
     missing = [k for k in only or cut.scenes if k not in cut.scenes or not plain(project, k).exists()]
     if missing:
         raise MediaError(f"no clip for {', '.join(missing)}. Run `cut` first, or name others with --only")
-    chosen = tuple(places) or tuple(looks.places)
-    tasks = {
-        k: Task(project=project, scene_id=k, scene=s, fps=cut.fps, looks=looks, places=chosen, cut=person)
-        for k, s in cut.scenes.items()
-        if (k in only if per_scene_light and only else plain(project, k).exists())
-    }
+    tasks = _tasks(project, cut, looks, places, person)
+    _download_models(any(t.cut for t in tasks.values()))
     with workers(jobs) as each:
         faces = dict(zip(tasks, each(watch, tasks.values()), strict=True))
-        looks = with_own_skin(looks, faces)
-        fixes = corrections(faces, looks.skin, per_scene_light)
+        looks, fixes = settle(project, looks, faces, per_scene_light)
         todo = {
             k: t.model_copy(update={"fix": fixes[k], "looks": looks})
             for k, t in tasks.items()
