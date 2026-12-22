@@ -28,7 +28,8 @@ voice_test:
 
 music:
   enabled: true
-  provider: auto          # whatever HyperFrames finds (Lyria with a Gemini key, else local MusicGen); skip if it sounds cheap
+  provider: cc0           # pistas elegidas a mano (make-video §5). La música automática de HyperFrames, sin llave de Gemini, cae en
+                          # MusicGen, y sus pesos son CC-BY-NC: no sirven para uso comercial
   level_db_below_voice: 20
 
 audio:
@@ -40,6 +41,16 @@ sfx:                      # sound effects: earshot bank (MIT, synthesized in cod
   earshot_bin: .venv-earshot/bin/earshot   # isolated venv: `make sfx-env` (SFX-only, no torch/models)
   cache_dir: .cache/sfx
   # levels are per cue in videos/EP/sfx_cues.json: hero 0.25–0.35, support 0.08–0.2 (tools/sfx.py lints them)
+
+footage:                  # cuando te grabas tú (tools/footage, docs/camara.md). Sin esta sección valen estos mismos defaults
+  language: es
+  glossary: []            # nombres que el transcriptor escribe mal, ej. [Claude Code, ChatGPT]; los subtítulos no los parten
+  tail_s: 1.9             # la última imagen se queda este rato después de la última palabra
+  # picture:              # opcional: el color. Por defecto tu piel queda como es: solo se quita el tinte de la luz
+  #   person: {contrast: 0.10, unify: 0.5}
+  #   places:             # el fondo: `noche` es la versión oscura para dibujar detrás de ti (--places noche)
+  #     cam: {saturation: 1.0}
+  #     noche: {level: 0.5, saturation: 0.35}
 
 broll:                    # video real para modo cine (tools/broll.py, docs/cine.md). Sin esta sección valen estos mismos defaults
   monthly_cap_usd: 0      # tope de gasto pago al mes en USD. 0 = generación paga APAGADA; pon un tope en USD para activar la generación paga
