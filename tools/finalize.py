@@ -180,11 +180,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("render", type=Path)
     ap.add_argument("out_dir", type=Path)
     ap.add_argument("--size", help="WxH when it differs from config.yaml (e.g. 1920x1080 long-form)")
+    ap.add_argument("--fps", type=int, help="when it differs from config.yaml (24 for a film shot at 24)")
     args = ap.parse_args(argv)
     spec = load_spec()
     if args.size:
         w, h = (int(x) for x in args.size.lower().split("x"))
         spec = spec.model_copy(update={"width": w, "height": h})
+    if args.fps:
+        spec = spec.model_copy(update={"fps": args.fps})
     dst = next_version(args.out_dir)
     loudnorm(args.render, dst, spec)
     report = verify(dst, spec)

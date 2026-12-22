@@ -20,5 +20,11 @@ Escenai is MIT-licensed (see `LICENSE`). It includes or installs the following t
 | earshot (SFX bank) | `make sfx-env`, pinned to a commit SHA in the `Makefile`, installed without its ML dependencies | MIT (Leonxlnx/earshot) |
 | GSAP | loaded from jsDelivr by `templates/shell.html` and `templates/cine/index.html` | GSAP standard license (free, see gsap.com) |
 | Python packages | `requirements.txt`, `requirements-earshot.txt` (pinned) | their own licenses |
+| transcribe.cpp (`transcribe-cpp`) | optional, `requirements-camara.txt` | MIT |
+| MediaPipe (+ OpenCV) | optional, `requirements-camara.txt`; its face and person models download on first use, checked by SHA-256 | Apache-2.0 |
+| Playwright | optional, `requirements-camara.txt`; drives the Google Chrome already installed | Apache-2.0 |
+| pyspellchecker | optional, `requirements-camara.txt` | MIT |
+| Cohere Transcribe 2.0 Nano (speech model, 528 MB) | downloads on first use of `tools.footage`, checked by SHA-256 | Apache-2.0 |
+| Apple voice isolation and person masks | part of macOS 15+, called by `tools/footage/native/*.swift`; nothing of Apple's is included | macOS licence of the user's own Mac |
 
 ElevenLabs is a paid third-party service used with your own account and API key; its terms apply to your use of it.

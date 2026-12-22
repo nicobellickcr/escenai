@@ -49,6 +49,10 @@ Type **`/mi-estilo`**: Claude asks what you teach and the feel you want, then se
 
 Want your video to feel like a short film? Set **`modo: cine`** (for the whole series in `series/estilo.yaml`, or in one script's front matter; `/mi-estilo` does it for you): real or photoreal B-roll with its licence logged, 3D objects with a continuous camera, numbered callouts, counters and a loop ending, all in **your** colours. Free stock via a Pixabay key; paid AI footage stays off until you set caps and say yes per shot. Guide (Spanish): [docs/cine.md](docs/cine.md). Hook and story rules for both modes: [docs/ganchos.md](docs/ganchos.md).
 
+## You on camera (new)
+
+Film yourself with your phone and hand over the video: takes matched to your script, frame-exact cuts, clean voice, even colour that keeps **your** skin tone, graphics **behind** you, and captions with the real timing of your voice. It can also film a web page or your app frame by frame, sharp when zoomed. Everything runs on your computer. One extra install: `python tools/setup.py --camara`. Guide (Spanish): [docs/camara.md](docs/camara.md).
+
 ## How an episode works
 
 1. **Write the script** in the format of `scripts/_TEMPLATE.md` (full example: `scripts/001-que-es-un-llm.md`). Easiest: a claude.ai project with `series/PROJECT_INSTRUCTIONS.md` as instructions and `series/BIBLE.md` + `scripts/_TEMPLATE.md` as knowledge. One chat = one episode.

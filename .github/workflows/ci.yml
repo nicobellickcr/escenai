@@ -23,7 +23,7 @@ jobs:
       - run: brew install ffmpeg
         if: runner.os == 'macOS'
       - name: Setup (same script students run)
-        run: python tools/setup.py --sfx
+        run: python tools/setup.py --sfx --camara
       - name: Doctor (report only; keys and skills are expected missing in CI)
         run: python tools/doctor.py || true
         shell: bash

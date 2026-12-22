@@ -1,6 +1,6 @@
 ---
 name: make-video
-description: Turn an approved Spanish script (scripts/NNN-slug.md) into a finished 2–2.5 min vertical (9:16) animated explainer (Reels / Shorts / TikTok), narrated with the creator's own cloned voice. Use when the creator types /make-video, "haz el video", or drops a new script.
+description: Turn an approved Spanish script (scripts/NNN-slug.md) into a finished 2–2.5 min vertical (9:16) animated explainer (Reels / Shorts / TikTok), narrated with the creator's own cloned voice or their own recording on camera. Use when the creator types /make-video, "haz el video", drops a new script, or hands over a video of themselves to edit.
 ---
 
 # /make-video <scripts/NNN-slug.md>
@@ -38,6 +38,18 @@ Writes `script.json` (with `modo` when it isn't animado) + `lines.json`, prints 
   Check every line has a wav in `assets/voice/` and non-empty `words`.
 - Stitch a preview `output/EP/voice_preview.mp3` (ffmpeg concat of the scene wavs with the scene gaps) and **STOP**: "Escucha la voz. ¿Aprobada o qué escena corrijo?" (skip the stop only for the `000` smoke test or when the creator said no stops).
 - Fixes: edit only that scene's text in `lines.json` (punctuation/emphasis the creator approves) or `series/pronunciation.yaml` (recurring) → re-run synth (only changed scenes bill) → re-run the engine.
+
+## 2b. The creator on camera (replaces §2 when they filmed themselves; guide for them: `docs/camara.md`)
+Their recording **is** the narration: cut it, never re-voice it, never patch a word with the clone without asking. Not installed (`tools.doctor` → `camera_tools`)? Offer `python tools/setup.py --camara`. Do §1 first (skip the `script.json` step when there is no script: everything they say is kept), then:
+1. `.venv/bin/python -m tools.footage takes <video> --project videos/EP` → **read** `takes.md`. Lines said differently from the script, or never said, go to the creator: they pick. To change a pick, edit `pick` in `takes.json`.
+2. `… tools.footage cut --project videos/EP` → clips, voice, `schedule.json`, `audio_meta.json`, word times. Send `assets/voice/stem.wav` as the voice preview and **STOP** for their yes, like §2.
+3. `… tools.footage picture --project videos/EP` (`--person --places cam noche` for scenes with something drawn behind them). Never change how light or dark their skin is.
+4. Pages on screen: `… tools.screen videos/EP/screens/<name>.yaml --project videos/EP --stills`. Put everything private in `hide` and `never` first, then **look at every still**: `never` cannot read text inside images.
+5. `… tools.footage scenes --project videos/EP [--screens s02=<shot>]` instead of §0 (it writes `index.html` in the creator's look); edit `compositions/sNN.html` with the helpers at the top of `assets/cam.js` and `assets/screen.js`. Keep eyes and mouth uncovered (`CAM.eyes`, `CAM.mouth`). Run it again after captions, music or effects exist.
+6. Captions with `--phrases`; add `--bottom 410` when the line would sit on the mouth.
+7. §8: add `--fps 24` to `tools.finalize` when they filmed at 24; keep the render's output in `videos/EP/renders/render.log`; then `… tools.footage check output/EP/final_vN.mp4 --project videos/EP`: fix every FAIL, look at every LOOK.
+
+Done when: the check has no FAIL, every still was looked at, and the creator approved the voice cut and the final video.
 
 ## 3. Plan the visuals
 - Scene timing: each scene's slot = its voice duration + 0.35 s breath (first scene starts at 0). Write `videos/EP/schedule.json` `{"s01": 0.0, ...}` and the total.

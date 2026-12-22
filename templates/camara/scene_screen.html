@@ -1,0 +1,26 @@
+<template>
+  <!-- A filmed page on top, the person below. The slab zooms by itself to what the cursor clicks or rests on. -->
+  <style>#root { position: absolute; inset: 0; overflow: hidden; }</style>
+  <div id="root" data-composition-id="{{ID}}" data-width="1080" data-height="1920">
+    <div class="cam" id="{{ID}}-cam"><div class="cam-crop"><div class="cam-z">
+      <video id="{{ID}}-shot" class="clip" src="assets/cam/cam_{{ID}}.mp4" data-start="0" data-duration="{{DUR}}" data-media-start="0.02" data-track-index="0" muted playsinline></video>
+    </div></div></div>
+    <div class="scr-shadow" data-layout-ignore></div>
+    <div class="scr" id="{{ID}}-scr"><div class="scr-z">
+      <video id="{{ID}}-screen" class="clip" src="assets/screen/{{SHOT}}.mp4" data-start="0" data-duration="{{DUR}}" data-media-start="0" data-track-index="2" muted playsinline></video>
+    </div></div>
+    <div class="clip cam-stage" id="{{ID}}-stage" data-start="0" data-duration="{{DUR}}" data-track-index="3" data-layout-allow-overflow data-layout-allow-overlap>
+      <div class="scr-edge"></div>
+      <div class="scr-cursor" id="{{ID}}-cursor"><i></i><svg viewBox="0 0 24 29"><path d="M4 2v20.5l5.6-5 3.7 8.6 3.6-1.6-3.7-8.4h7.4z" /></svg></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const K = "{{ID}}", DUR = {{DUR}}, tl = gsap.timeline({ paused: true });
+      CAM.box("#{{ID}}-cam", "under"); CAM.punch(tl, K);
+      const scr = SCREEN.play("#{{ID}}-scr", "{{SHOT}}", { cursor: "#{{ID}}-cursor" });
+      CAM.each(tl, DUR, t => scr.at(t));
+      window.__timelines["{{ID}}"] = tl;
+    })();
+  </script>
+</template>

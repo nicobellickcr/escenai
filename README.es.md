@@ -49,6 +49,10 @@ Cada creador tiene su look: escribe **`/mi-estilo`** y Claude te pregunta qué e
 
 ¿Quieres que tu video se sienta como una película corta? Activa **`modo: cine`** (para toda la serie en `series/estilo.yaml`, o en el front matter de un guion; `/mi-estilo` lo hace por ti): B-roll real o fotorrealista con su licencia registrada, objetos 3D con una cámara que viaja, etiquetas numeradas, contadores y final en loop, todo con **tus** colores. Stock gratis con una clave de Pixabay; el video pago con IA queda apagado hasta que pongas topes y digas sí a cada toma. Guía: [docs/cine.md](docs/cine.md). Reglas de ganchos e historia para los dos modos: [docs/ganchos.md](docs/ganchos.md).
 
+## Tú en cámara (nuevo)
+
+Grábate con el celular y entrega el video: elige las tomas comparándolas con tu guion, corta al cuadro exacto, limpia tu voz, empareja el color sin cambiar **tu** tono de piel, pone gráficos **detrás** de ti y arma los subtítulos con los tiempos reales de tu voz. También filma una página web o tu app cuadro por cuadro, nítida al acercarse. Todo corre en tu computador. Se instala aparte: `python tools/setup.py --camara`. Guía: [docs/camara.md](docs/camara.md).
+
 ## Cómo sale un episodio
 
 1. **Escribe el guion** con el formato de `scripts/_TEMPLATE.md` (ejemplo completo: `scripts/001-que-es-un-llm.md`). Lo más fácil: un proyecto en claude.ai con `series/PROJECT_INSTRUCTIONS.md` como instrucciones y `series/BIBLE.md` + `scripts/_TEMPLATE.md` como conocimiento. Un chat = un episodio.

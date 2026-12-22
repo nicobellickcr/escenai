@@ -18,6 +18,10 @@ python_version = "3.14"
 plugins = ["pydantic.mypy"]
 exclude = ["tools/vendor/"]
 
+[[tool.mypy.overrides]]  # requirements-camara.txt is optional: types still check without it
+module = ["cv2.*", "mediapipe.*", "playwright.*", "spellchecker.*", "transcribe_cpp.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]

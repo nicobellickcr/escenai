@@ -1,0 +1,19 @@
+/* Layers of filmed footage (cam.js) and filmed pages (screen.js). Colours come from the creator's look. */
+.cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+.cam-crop, .cam-z { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 0 0; }
+.cam video, .cam .behind { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+.cam-stage { position: absolute; inset: 0; }
+/* dark floor under the captions, so they read over any shirt */
+.cam-floor { position: absolute; left: 0; bottom: 0; width: 1080px; height: 900px; pointer-events: none;
+  background: linear-gradient(to top, rgb(0 0 0 / .62), rgb(0 0 0 / .4) 45%, transparent); }
+
+.scr-shadow, .scr-edge { position: absolute; left: 60px; top: 140px; width: 960px; height: 900px; border-radius: 48px; }
+.scr-shadow { background: var(--surface); box-shadow: 0 48px 90px -20px rgb(0 0 0 / .75); }
+.scr-edge { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .12); pointer-events: none; }
+.scr { position: absolute; overflow: hidden; background: var(--surface); }
+.scr-z { position: absolute; inset: 0; transform-origin: 0 0; }
+.scr video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scr-cursor { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
+.scr-cursor svg { position: absolute; left: -10px; top: -5px; width: 66px; height: 78px; overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / .5)); }
+.scr-cursor path { fill: #fff; stroke: #111; stroke-width: 1.6; stroke-linejoin: round; }
+.scr-cursor i { position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%; border: 6px solid var(--accent); opacity: 0; }

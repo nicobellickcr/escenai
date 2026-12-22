@@ -23,6 +23,7 @@ from tools.envpaths import venv_exe  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 MIN_PYTHON = (3, 12)
 MIN_NODE = 18
+CAMERA = ("transcribe_cpp", "mediapipe", "playwright", "spellchecker")
 ENV_KEYS = ("ELEVENLABS_API_KEY", "ELEVENLABS_VOICE_ID")
 
 
@@ -158,6 +159,16 @@ def check_sfx() -> Item:
     return Item("sfx_bank", False, fix=_setup_cmd(" --only-sfx"), notes=["Tarda 1–2 minutos."])
 
 
+def check_camara() -> Item:
+    """Only for creators who film themselves, so it never counts as missing."""
+    py = venv_exe(ROOT / ".venv", "python")
+    look = f"from importlib.util import find_spec as f; print(all(map(f, {CAMERA!r})))"
+    if py.exists() and _run([str(py), "-c", look]) == "True":
+        return Item("camera_tools", True, "instaladas")
+    how = f"Opcional, solo si te grabas tú (docs/camara.md): {_setup_cmd(' --camara')}"
+    return Item("camera_tools", True, "no instaladas", notes=[how])
+
+
 def check_skills() -> Item:
     skills = ROOT / ".claude" / "skills"
     needed = ("hyperframes", "hyperframes-cli", "media-use")
@@ -217,6 +228,7 @@ def report() -> list[Item]:
         check_tool("ffmpeg", "ffmpeg"),
         check_venv(),
         check_sfx(),
+        check_camara(),
         check_skills(),
         check_env(),
         check_git_remote(),

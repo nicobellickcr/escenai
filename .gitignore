@@ -18,6 +18,13 @@ videos/*/qa/
 .pytest_cache/
 .ruff_cache/
 videos/*/assets/voice/
+# your recordings and everything made from them: big personal files, never in git (docs/camara.md)
+videos/*/src/
+videos/*/assets/cam/
+*.mov
+*.MOV
+# last frame of each filmed page, only to look at (tools.screen --stills)
+videos/*/assets/screen/*_end.jpg
 # HyperFrames skills are installed per machine (npx hyperframes skills update), not shipped
 .claude/skills/*
 !.claude/skills/make-video/

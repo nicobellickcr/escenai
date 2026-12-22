@@ -5,6 +5,8 @@ python -m tools.captions --project videos/000-plantilla --schedule schedule.json
   reads <project>/audio_meta.json (voices[].id/words, relative to each voice file)
   writes <project>/compositions/captions.html and <project>/captions.json
   --modo animado|cine: group size limits (tools/modos.py); default = the mode in <project>/script.json.
+  --phrases: break lines where a person would (never inside a name, never on "de" or "la"); for recorded voices.
+  --bottom 410: px from the bottom edge, to keep the line off the mouth of a person on camera.
   The look itself (font, colours, highlight) always comes from the member's estilo CSS variables.
 """
 
@@ -17,16 +19,26 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import yaml
 from pydantic import BaseModel
 
 from tools.modos import MODOS, project_modo
 
+ROOT = Path(__file__).resolve().parent.parent
 MAX_WORDS = 4
 MAX_CHARS = 26
 PAUSE_BREAK_S = 0.3
 FIRST_CAPTION_MIN_S = 0.1
 HOLD_AFTER_S = 0.15
 SENTENCE_END = (".", ",", ":", ";", "?", "!", "…")
+MIN_SHOW_S = 0.45  # a caption shorter than this only flashes
+# a line that ends on one of these leaves the reader hanging ("que la | inteligencia")
+LEANS_FORWARD = {
+    "a", "al", "ante", "con", "contra", "de", "del", "desde", "e", "el", "en", "entre", "es", "esa",
+    "ese", "esta", "este", "la", "las", "le", "les", "lo", "los", "me", "mi", "mis", "muy", "más", "ni",
+    "no", "nos", "o", "para", "pero", "por", "porque", "que", "se", "si", "sin", "sobre", "son", "su",
+    "sus", "te", "tu", "tus", "u", "un", "una", "unas", "uno", "unos", "y",
+}  # fmt: skip
 
 
 class Word(BaseModel):
@@ -60,6 +72,76 @@ def drop_quiet(groups: list[Group], quiet: list[tuple[float, float]]) -> list[Gr
     return [g for g in groups if not any(a <= g.start < b for a, b in quiet)]
 
 
+def _bare(text: str) -> str:
+    return text.strip(".,;:¿?¡!…\"'()").lower()
+
+
+def _inside_name(words: list[Word], at: int, names: list[list[str]]) -> bool:
+    """True when a break before word `at` would split one of the names."""
+    said = [_bare(w.text) for w in words]
+    return any(
+        said[i : i + len(n)] == n for n in names for i in range(max(0, at - len(n) + 1), at) if len(n) > 1
+    )
+
+
+def _best_split(
+    words: list[Word], max_words: int, max_chars: int, names: list[list[str]]
+) -> list[list[Word]]:
+    """The cheapest way to break one stretch of speech into lines (dynamic programming).
+
+    Costs, in order of weight: splitting a name, a line that only flashes, a line that ends on "de" or "la",
+    a word left alone, and lines of very different length.
+    """
+    ideal = min(max_chars, sum(len(w.text) + 1 for w in words)) * 0.75
+    best: list[tuple[float, int]] = [(0.0, 0)] + [(float("inf"), 0)] * len(words)
+    for j in range(1, len(words) + 1):
+        for i in range(max(0, j - max_words), j):
+            line = words[i:j]
+            chars = sum(len(w.text) + 1 for w in line) - 1
+            if chars > max_chars and len(line) > 1:
+                continue
+            last = j == len(words)
+            until = words[j].start if not last else line[-1].end + HOLD_AFTER_S
+            cost = best[i][0] + 1 + ((chars - ideal) / max_chars) ** 2
+            cost += 40 * (i > 0 and _inside_name(words, i, names))
+            cost += 6 * (until - line[0].start < MIN_SHOW_S)
+            cost += 3 * (not last and _bare(line[-1].text) in LEANS_FORWARD)
+            cost += 1.5 * (len(line) == 1 and len(words) > 1)
+            if cost < best[j][0]:
+                best[j] = (cost, i)
+    lines, j = [], len(words)
+    while j:
+        lines.append(words[best[j][1] : j])
+        j = best[j][1]
+    return lines[::-1]
+
+
+def _stretches(words: list[Word]) -> list[list[Word]]:
+    """Speech between pauses and punctuation: captions never cross these."""
+    out: list[list[Word]] = [[]]
+    for i, w in enumerate(words):
+        out[-1].append(w)
+        if i + 1 < len(words) and (
+            w.text.endswith(SENTENCE_END) or words[i + 1].start - w.end >= PAUSE_BREAK_S
+        ):
+            out.append([])
+    return [x for x in out if x]
+
+
+def phrase_groups(
+    words: list[Word], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS, names: list[str] | None = None
+) -> list[Group]:
+    """Captions that break where a person would, for a recorded voice with its real pauses."""
+    split_names = [[_bare(w) for w in n.split()] for n in names or []]
+    return _timed([g for x in _stretches(words) for g in _best_split(x, max_words, max_chars, split_names)])
+
+
+def glossary(path: Path = ROOT / "config.yaml") -> list[str]:
+    """Names that stay on one line: the ones the creator lists for the transcriber (footage.glossary)."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return list(((data or {}).get("footage") or {}).get("glossary") or [])
+
+
 def group_words(words: list[Word], max_words: int = MAX_WORDS, max_chars: int = MAX_CHARS) -> list[Group]:
     groups: list[list[Word]] = []
     cur: list[Word] = []
@@ -72,6 +154,10 @@ def group_words(words: list[Word], max_words: int = MAX_WORDS, max_chars: int = 
         if nxt is None or full or pause or w.text.endswith(SENTENCE_END):
             groups.append(cur)
             cur = []
+    return _timed(groups)
+
+
+def _timed(groups: list[list[Word]]) -> list[Group]:
     result: list[Group] = []
     for k, g in enumerate(groups):
         start = max(g[0].start, FIRST_CAPTION_MIN_S)
@@ -82,7 +168,7 @@ def group_words(words: list[Word], max_words: int = MAX_WORDS, max_chars: int = 
     return result
 
 
-def render_html(groups: list[Group], total_s: float) -> str:
+def render_html(groups: list[Group], total_s: float, bottom_px: int | None = None) -> str:
     divs = []
     for i, g in enumerate(groups):
         spans = "".join(
@@ -93,8 +179,11 @@ def render_html(groups: list[Group], total_s: float) -> str:
             f'data-duration="{round(g.end - g.start, 3)}" data-layout-allow-caption-zone>{spans}</div>'
         )
     data = json.dumps([[g.start, g.end, [[w.start, w.end] for w in g.words]] for g in groups])
+    template = (
+        TEMPLATE if bottom_px is None else TEMPLATE.replace("var(--cap-bottom, 700px)", f"{bottom_px}px")
+    )
     return (
-        TEMPLATE.replace("{{DIVS}}", "\n".join(divs))
+        template.replace("{{DIVS}}", "\n".join(divs))
         .replace("{{DATA}}", data)
         .replace("{{TOTAL}}", str(round(total_s, 3)))
     )
@@ -158,16 +247,22 @@ def main(argv: list[str] | None = None) -> int:
         help="no captions starting in this range (title already on screen); repeatable",
     )
     ap.add_argument("--modo", choices=list(MODOS), help="override the mode read from <project>/script.json")
+    ap.add_argument("--phrases", action="store_true", help="break lines where a person would")
+    ap.add_argument(
+        "--bottom", type=int, metavar="PX", help="distance from the bottom edge (default: the look's)"
+    )
     args = ap.parse_args(argv)
     spec = project_modo(args.project, args.modo)
     meta = json.loads((args.project / "audio_meta.json").read_text(encoding="utf-8"))
     schedule = {k: float(v) for k, v in json.loads(args.schedule.read_text(encoding="utf-8")).items()}
     quiet = [(float(a), float(b)) for a, b in (q.split(",") for q in args.quiet)]
     words = episode_words(meta["voices"], schedule)
-    groups = drop_quiet(group_words(words, spec.caption_max_words, spec.caption_max_chars), quiet)
+    size = (spec.caption_max_words, spec.caption_max_chars)
+    made = phrase_groups(words, *size, glossary()) if args.phrases else group_words(words, *size)
+    groups = drop_quiet(made, quiet)
     (args.project / "compositions").mkdir(exist_ok=True)
     (args.project / "compositions/captions.html").write_text(
-        render_html(groups, args.total), encoding="utf-8"
+        render_html(groups, args.total, args.bottom), encoding="utf-8"
     )
     (args.project / "captions.json").write_text(
         json.dumps([g.model_dump() for g in groups], ensure_ascii=False, indent=1), encoding="utf-8"

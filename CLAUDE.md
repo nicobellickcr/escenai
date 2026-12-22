@@ -24,7 +24,7 @@ The model decides, code executes. Small idempotent steps. The creator approves t
 ## Golden rules
 
 1. **The script is law.** Narration = the script's `VOZ:` lines verbatim (pronunciation substitutions only, see rule 3). Change words only with the creator's yes.
-2. **The creator's cloned voice only.** Narration comes only from `tools/tts_elevenlabs.py`, with the voice ID from `.env` and the model from `config.yaml`. Never fall back to a stock voice, a HeyGen voice, Kokoro or any other provider without asking. If the TTS step tries another provider, stop.
+2. **The creator's own voice only: their recording or their clone.** When they film themselves, the recording is the narration: cut it, never re-voice it, and never patch a word with the clone without asking (`docs/camara.md`). Otherwise narration comes only from `tools/tts_elevenlabs.py`, with the voice ID from `.env` and the model from `config.yaml`. Never fall back to a stock voice, a HeyGen voice, Kokoro or any other provider without asking. If the TTS step tries another provider, stop.
 3. **Pronunciation layer.** Apply `series/pronunciation.yaml` to the text sent to TTS only. Captions and on-screen text keep the correct spelling (Claude, LLM, API).
 4. **Every visual explains.** Each scene shows the idea being said: diagram, step-by-step build, metaphor, comparison, data, or (`modo: cine`) licensed realistic B-roll that shows exactly what the line says. No decorative filler, no generic stock-looking AI art. One idea per frame.
 5. **The creator's look is fixed per series and per modo** (`series/estilo.yaml` → CSS variables, plus `modo: animado | cine`; a script's front matter `modo:` overrides it; registry `tools/modos.py`). Rules: **animado** → `series/design.md`; **cine** → `templates/cine/README.md` + `docs/cine.md`. Same palette, fonts, background and motion every episode of a modo, so the series is recognizable. Never hand-pick colours or fonts in a scene. Variety comes from *what* is visualized.
@@ -40,9 +40,9 @@ The model decides, code executes. Small idempotent steps. The creator approves t
 - `videos/NNN-slug/` — HyperFrames project per episode (generated, gitignored media)
 - `output/NNN-slug/` — `final_vN.mp4` (1080×1920), `post.md` (caption, hashtags, cover frame, pinned comment), `notes.md`, `cover_frames/`
 - `series/` — bible, design system, pronunciation, learnings (taste; the creator edits these)
-- `templates/` — `shell.html` (episode `<head>`: fonts, tokens, themes) and `fx.js` (motion helpers); `templates/cine/` = the modo cine shell, helpers and recipes (engine-owned: never edit it per episode)
-- `docs/` — engine guides every creator receives with `/actualizar`: `ganchos.md` (hooks + story), `cine.md` (modo cine for the creator), `adr/` (decisions)
-- `tools/` — typed Python steps (script check, TTS, captions, SFX, finalize, QA gate, `estilo` look, `modos` registry, `broll` footage with licence log and spend caps)
+- `templates/` — `shell.html` (episode `<head>`: fonts, tokens, themes) and `fx.js` (motion helpers); `templates/cine/` = the modo cine shell, helpers and recipes, `templates/camara/` = the pages for filmed people and filmed web pages (engine-owned: never edit them per episode)
+- `docs/` — engine guides every creator receives with `/actualizar`: `ganchos.md` (hooks + story), `cine.md` (modo cine for the creator), `camara.md` (the creator on camera, web pages on screen), `adr/` (decisions)
+- `tools/` — typed Python steps (script check, TTS, captions, SFX, finalize, QA gate, `estilo` look, `modos` registry, `broll` footage with licence log and spend caps, `footage` = the creator's own recordings from raw take to finished cut, `screen` = web pages filmed frame by frame)
 - `longform/` — experimental talking-head mode (paper edit, A-roll, B-roll slots); see `docs/ROADMAP.md`
 - `config.yaml` — machinery: TTS model, voice settings, caps, render settings
 - `.env` — `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID`, optional `PIXABAY_API_KEY` / `PEXELS_API_KEY` / `RUNWAY_API_KEY` / `HF_TOKEN` for modo cine (the creator fills it; never print, log or commit, never ask them to paste keys in chat)
