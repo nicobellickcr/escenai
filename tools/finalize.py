@@ -72,14 +72,15 @@ def next_version(out_dir: Path) -> Path:
 def second_pass_filter(base: str, m: dict[str, str], video_s: float) -> str:
     """Measured loudnorm + 4x-oversampled limiter at -3 dBFS (clipped DJI peaks) + pad/trim to the video.
 
-    loudnorm's second pass can run the audio ~70 ms past the video (ep 002: 157.900 vs 157.833 s),
-    which fails the A/V check, so the audio is cut at the last video frame.
+    loudnorm miscounts the time of the last ~3 s it lets out: it can leave a 33 ms hole in the sound, or run
+    the audio ~70 ms past the video, which fails the A/V check. So the clock is counted again from the
+    samples, and the audio is cut at the last video frame.
     """
     return (
         f"{base}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
         f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true"
         f",aresample=192000,alimiter=limit=0.708:attack=1:release=50:level=false,aresample=48000"
-        f",apad,atrim=0:{video_s:.3f}"
+        f",asetpts=N/SR/TB,apad,atrim=0:{video_s:.3f}"
     )
 
 
@@ -150,6 +151,14 @@ def integrated_lufs(path: Path) -> float:
     return float(vals[-1])
 
 
+def sound_holes(path: Path) -> list[float]:
+    """Seconds where the sound stops for a moment: a packet that lasts longer than the samples inside it."""
+    ask = ["-select_streams", "a", "-show_entries", "packet=pts_time,duration", "-of", "csv=p=0"]
+    rows = [x.split(",") for x in run(["ffprobe", "-v", "error", *ask, str(path)]).split()]
+    full = max((int(r[1]) for r in rows[:1]), default=0)
+    return [round(float(r[0]), 2) for r in rows if int(r[1]) > full]
+
+
 def verify(path: Path, spec: Spec) -> Report:
     w, h, fps, vs, as_ = probe(path)
     lufs = integrated_lufs(path)
@@ -160,6 +169,8 @@ def verify(path: Path, spec: Spec) -> Report:
         problems.append(f"fps {fps} != {spec.fps}")
     if abs(vs - as_) > AV_SYNC_TOLERANCE_S:
         problems.append(f"audio {as_:.3f}s vs video {vs:.3f}s")
+    if holes := sound_holes(path):
+        problems.append(f"the sound has a hole at {holes} s")
     if abs(lufs - spec.lufs) > LUFS_TOLERANCE:
         problems.append(f"loudness {lufs} LUFS (target {spec.lufs})")
     return Report(
